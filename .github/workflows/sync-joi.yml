@@ -37,7 +37,7 @@ jobs:
           # The ruleset of main lets deploy keys bypass it; github-actions[bot] cannot.
           ssh-key: ${{ secrets.SYNC_DEPLOY_KEY }}
           persist-credentials: true # zizmor: ignore[artipacked] the job pushes the regenerated chart
-      - uses: metio/ci/breto@ca68d4ecc3737498d4c1dba01bc18d92ecf5f627 # 2026.12.6061309
+      - uses: metio/ci/breto@a8a6c9ca9f0db875a57c34092bb3ba223fac6188 # 2026.12.14130655
         with:
           registries: github:metio/toolchains
       - name: Regenerate charts/joi from the JOI manifest
