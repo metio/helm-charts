@@ -38,7 +38,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: metio/ci/breto@ca68d4ecc3737498d4c1dba01bc18d92ecf5f627 # 2026.12.6061309
+      - uses: metio/ci/breto@a8a6c9ca9f0db875a57c34092bb3ba223fac6188 # 2026.12.14130655
         with:
           registries: github:metio/toolchains
       - name: Log in to GHCR (Helm OCI)
@@ -108,7 +108,7 @@ jobs:
         # version. Unlike a SemVer '+build' suffix — which SemVer ignores for
         # precedence, so two same-day releases would rank equal — the time lands
         # in the patch component, so a later release always sorts higher.
-        uses: metio/ci/calver@ca68d4ecc3737498d4c1dba01bc18d92ecf5f627 # 2026.12.6061309
+        uses: metio/ci/calver@a8a6c9ca9f0db875a57c34092bb3ba223fac6188 # 2026.12.14130655
       - name: Package, push, sign, and release each chart
         if: steps.changed.outputs.charts != ''
         env:
