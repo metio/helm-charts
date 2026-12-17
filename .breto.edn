@@ -4,6 +4,10 @@
 {:packages ["@helm" "@charts" "@lint" "@containers" "yq" "git-cliff" "gh" "jq"]
  :commands {"chart-static" {:run ["bash" "-euo" "pipefail" "scripts/chart-static.sh"]
                             :description "The static gates of one chart: helm-schema, ct lint, helm-unittest, helm-docs, kube-score and kubeconform"}
+            "release-select" {:run ["bash" "-euo" "pipefail" "scripts/release-select.sh"]
+                              :description "Print the charts changed since their latest release tag"}
+            "test-scripts" {:run ["bash" "-euo" "pipefail" "scripts/release-select_test.sh"]
+                            :description "Run the tests of the release scripts"}
             "release-charts" {:run ["bash" "-euo" "pipefail" "scripts/release-charts.sh"]
                               :description "Package, push, sign and release the changed charts"}
             "sync-joi" {:run ["bash" "-euo" "pipefail" "scripts/sync-joi.sh"]

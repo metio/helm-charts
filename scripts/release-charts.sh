@@ -45,7 +45,7 @@ for name in $CHARTS; do
 
   # This chart's last tag bounds both the Artifact Hub changelog and the GitHub
   # release notes below. Empty on a first release.
-  prev="$(git tag --list "${name}-*" --sort=-creatordate | head -1)"
+  prev="$(git tag --list "${name}-[0-9]*" --sort=-creatordate | head -1)"
 
   # Inject an Artifact Hub `artifacthub.io/changes` annotation, computed by
   # git-cliff over this chart's commit range (the same range the notes use). The

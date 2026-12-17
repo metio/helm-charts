@@ -25,6 +25,9 @@ permissions:
 # otherwise race on creating that tag and produce overlapping notes. Queueing
 # (no cancel) lets the earlier run tag first, so the next run's notes start there
 # and carry only that chart's own new commits.
+# GitHub keeps one pending run per group and cancels it when a third is queued;
+# that loses nothing, because the next run selects every chart changed since
+# its own latest tag.
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
@@ -65,9 +68,7 @@ jobs:
           # single quote would otherwise close the shell string and inject
           # arbitrary commands into a job holding contents/packages/id-token write.
           CHART_INPUT: ${{ github.event.inputs.chart }}
-          # The push event's before SHA likewise goes through env — expanded
-          # inline it would land verbatim in a shell holding write tokens.
-          BEFORE_SHA: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
         run: |
           # All chart dirs except the never-published common library chart.
           all_charts() { find charts -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | grep -v '^common$' || true; }
@@ -79,24 +80,11 @@ jobs:
             [ -n "$sel" ] || sel="$(all_charts | tr '\n' ' ')"
             echo "charts=$sel" >> "$GITHUB_OUTPUT"
           else
-            before="$BEFORE_SHA"
-            # On the first push to the branch `before` is the all-zeros SHA (and
-            # the commit isn't present), so the diff would fail and silently
-            # release nothing. Fall back to treating every chart as changed.
-            if [ -z "$before" ] || ! git rev-parse -q --verify "${before}^{commit}" >/dev/null 2>&1; then
-              changed="$(all_charts)"
-            else
-              # chart dirs touched by this push, excluding the never-published
-              # common library chart. The pathspec is `charts/` (not `charts/*/`,
-              # which a git pathspec does NOT expand like a shell glob — it
-              # matches nothing, silently releasing nothing on every push).
-              # READMEs are excluded: the rendered README is a build artifact and
-              # README.md.gotmpl is docs-only, so a docs change must not trigger a
-              # release on its own (it re-renders into the next real release).
-              changed="$(git diff --name-only "$before" '${{ github.sha }}' -- 'charts/' \
-                ':(exclude)charts/*/README.md' ':(exclude)charts/*/README.md.gotmpl' \
-                | awk -F/ '{print $2}' | sort -u | grep -v '^common$' || true)"
-            fi
+            # Every chart changed since its own latest release tag, not only the
+            # charts this push touched: a run cancelled while pending (a third
+            # queued run replaces it) or failed before tagging leaves its charts
+            # untagged, and this run releases them.
+            changed="$(breto run release-select)"
             echo "charts=$(echo "$changed" | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
           fi
 
