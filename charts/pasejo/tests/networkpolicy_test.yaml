@@ -1,0 +1,64 @@
+# SPDX-FileCopyrightText: The helm-charts Authors
+# SPDX-License-Identifier: 0BSD
+
+suite: test pasejo NetworkPolicies
+templates:
+  - networkpolicy.yaml
+values:
+  - values/bridge.yaml
+tests:
+  - it: renders nothing unless enabled
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: renders one policy per enabled component
+    set:
+      networkPolicy.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-server
+        documentIndex: 0
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-bridge
+        documentIndex: 1
+  - it: admits only the configured sources to the bridge
+    set:
+      server.enabled: false
+      networkPolicy:
+        enabled: true
+        bridge:
+          from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: external-secrets
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: spec.podSelector.matchLabels["app.kubernetes.io/component"]
+          value: bridge
+      - equal:
+          path: spec.ingress[0].from[0].namespaceSelector.matchLabels["kubernetes.io/metadata.name"]
+          value: external-secrets
+  - it: opens the metrics port and restricts egress to DNS on request
+    set:
+      bridge.enabled: false
+      server.metrics.enabled: true
+      networkPolicy:
+        enabled: true
+        egress:
+          enabled: true
+    asserts:
+      - equal:
+          path: spec.ingress[1].ports[0].port
+          value: 9090
+      - contains:
+          path: spec.policyTypes
+          content: Egress
+      - equal:
+          path: spec.egress[0].ports[0].port
+          value: 53

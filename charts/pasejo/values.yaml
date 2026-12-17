@@ -1,0 +1,345 @@
+# yaml-language-server: $schema=values.schema.json
+# SPDX-FileCopyrightText: The helm-charts Authors
+# SPDX-License-Identifier: 0BSD
+
+# -- Image settings shared by both components. Each component names its own
+# repository and tag below.
+image:
+  # -- Image registry of both images.
+  registry: ghcr.io
+  # @schema
+  # type: string
+  # enum: [Always, IfNotPresent, Never]
+  # @schema
+  # -- Image pull policy. IfNotPresent is correct for immutable release tags;
+  # flip to Always if you deploy a mutable tag.
+  pullPolicy: IfNotPresent
+
+# -- Image pull secrets for private registries.
+imagePullSecrets: []
+
+# -- pasejo-server: the sync server of pasejo remote stores. It keeps each
+# organization's encrypted objects, encrypted index and signed membership log,
+# signs people in, and records every access in a tamper-evident audit trail. It
+# never sees a secret, a secret name or a store name.
+server:
+  # -- Whether to deploy pasejo-server.
+  enabled: true
+  # -- The pasejo-server image.
+  image:
+    # -- Image repository.
+    repository: metio/pasejo-server
+    # -- Image tag. Empty defaults to the chart's appVersion.
+    tag: ""
+  # -- The URL clients and browsers reach the server at. OIDC redirects, passkey
+  # origins and the console's links are built against it, so set it to the
+  # address your Ingress or Gateway serves. The default suits a port-forward.
+  publicUrl: http://localhost:8080
+  # -- The tracing filter, passed as RUST_LOG.
+  logLevel: warn
+  # -- Named container ports.
+  ports:
+    # -- The API, the browser console and the health endpoints.
+    http: 8080
+    # -- The /metrics listener, rendered only when metrics.enabled is true. The
+    # main listener never serves metrics.
+    metrics: 9090
+  # -- Prometheus metrics on a listener of their own.
+  metrics:
+    # -- Whether to serve /metrics on ports.metrics and expose it on the Service.
+    enabled: false
+  # -- Where the server keeps its data. It applies its own migrations on start.
+  database:
+    # @schema
+    # type: string
+    # enum: [sqlite, postgres]
+    # @schema
+    # -- `sqlite` keeps a database file on the PersistentVolumeClaim of
+    # `server.persistence` and runs exactly one replica. `postgres` connects to
+    # an external PostgreSQL, keeps no local state, and scales with
+    # `server.replicas`.
+    type: sqlite
+    # -- A complete `database_url` that replaces the one the chart composes, for
+    # connection parameters the fields below do not cover (for example
+    # `sslrootcert` with `sslmode=verify-full`). Keep credentials out of it: the
+    # PostgreSQL user and password still come from `postgres.existingSecret`.
+    url: ""
+    # -- The PostgreSQL connection, used when type is postgres. The user and
+    # password reach libpq as PGUSER and PGPASSWORD from a Secret, so no
+    # credential lands in the rendered ConfigMap. The defaults pair with a
+    # CloudNativePG cluster named `pasejo-db`.
+    postgres:
+      # -- Host name of the database.
+      host: pasejo-db-rw
+      # -- Port of the database.
+      port: 5432
+      # -- Name of the database.
+      name: pasejo
+      # @schema
+      # type: string
+      # enum: [disable, allow, prefer, require, verify-ca, verify-full]
+      # @schema
+      # -- libpq's sslmode. `require` encrypts without checking the server's
+      # certificate; `verify-full` also needs the CA, passed through `url`.
+      sslMode: require
+      # -- The Secret holding the database user and password, such as the
+      # `-app` Secret CloudNativePG mints for the cluster's owner.
+      existingSecret: pasejo-db-app
+      # -- Key of the user name within existingSecret.
+      usernameKey: username
+      # -- Key of the password within existingSecret.
+      passwordKey: password
+  # -- The volume of the SQLite database, mounted at /var/lib/pasejo-server.
+  # Used only when database.type is sqlite.
+  persistence:
+    # -- Whether to provision a PersistentVolumeClaim. When false an emptyDir
+    # is used, which loses every organization when the pod goes (evaluation
+    # only).
+    enabled: true
+    # -- StorageClass for the PVC (empty uses the cluster default).
+    storageClassName: ""
+    # @schema
+    # items:
+    #   enum: [ReadWriteOnce, ReadOnlyMany, ReadWriteMany, ReadWriteOncePod]
+    # @schema
+    # -- Access modes of the PVC. One pod writes the database, so ReadWriteOnce
+    # suffices.
+    accessModes:
+      - ReadWriteOnce
+    # -- Requested size of the volume.
+    size: 1Gi
+    # -- Extra annotations for the PVC.
+    annotations: {}
+    # -- Extra labels for the PVC.
+    labels: {}
+    # -- A label selector binding the PVC to a specific PersistentVolume.
+    selector: {}
+  # -- The Secret of the server's own keys, mounted at
+  # /var/run/secrets/pasejo-server. It holds `master-key` (32 random bytes,
+  # unpadded base64url, as `pasejo-server keygen` prints it) and, when `oidc` is
+  # set, the client secret under `oidc.clientSecretKey`. The master key derives
+  # the server's checkpoint signing key: a server started with a different one
+  # signs with a key every client refuses, so create it once and keep a copy
+  # offline.
+  masterKey:
+    # -- Name of the Secret. Empty defaults to `<release>-server`.
+    existingSecret: ""
+    # -- Whether the chart creates the Secret with a random master key. It reuses
+    # the key it finds in the cluster on every upgrade and keeps the Secret when
+    # the release is uninstalled. That lookup needs a cluster, so a renderer that
+    # runs `helm template` without one (Argo CD, kustomize) mints a new key on
+    # every render: create the Secret yourself there.
+    generate: false
+  # -- The identity provider people sign in through. Register
+  # `<publicUrl>/auth/callback` as its redirect URI. An empty issuer runs without
+  # one, leaving passkeys, workload identities and the break-glass account.
+  oidc:
+    # -- The issuer URL of the identity provider.
+    issuer: ""
+    # -- The client identifier registered at the identity provider.
+    clientId: ""
+    # -- Key of the client secret within the masterKey Secret. Empty runs as a
+    # public client without a secret.
+    clientSecretKey: oidc-client-secret
+    # -- Scopes requested at sign-in. Empty keeps the server's default (openid,
+    # email, profile).
+    scopes: []
+  # -- Further `config.toml` settings, appended verbatim after the keys the chart
+  # renders (`listen`, `public_url`, `database_url`, `master_key_file`,
+  # `metrics_listen` and `[oidc]`), so never repeat those. Write top-level keys
+  # such as `trusted_proxies` first, then tables such as `[audit]`,
+  # `[break_glass]`, `[orgs]`, `[passkeys]`, `[limits]` or `[[workload]]`.
+  config: ""
+  # -- Further files beside config.toml in /etc/pasejo-server, such as the JWKS a
+  # `[[workload]]` issuer reads through `jwks_file`. Map of file name to file
+  # contents, rendered into the ConfigMap, so nothing secret.
+  files: {}
+  # -- Replica bounds, used when database.type is postgres (SQLite always runs
+  # one replica). When `max == min` a fixed count is pinned; when `max > min` a
+  # HorizontalPodAutoscaler owns the count from `min` upward.
+  replicas:
+    # -- Minimum replicas (the fixed count when it equals max).
+    min: 2
+    # -- Maximum replicas (a HPA renders when this exceeds min).
+    max: 2
+  # -- Resource requests (mirrored as limits) for the server container.
+  resources:
+    # -- Memory (request == limit).
+    memory: 256Mi
+    # -- CPU (request == limit).
+    cpu: 100m
+    # -- Ephemeral storage (request == limit).
+    ephemeralStorage: 128Mi
+  # -- PodDisruptionBudget, rendered when database.type is postgres and more
+  # than one replica can run. Set exactly one of maxUnavailable / minAvailable.
+  pdb:
+    # @schema
+    # type: [string, "null"]
+    # @schema
+    # -- Handling for pods that are not yet healthy during a disruption.
+    unhealthyPodEvictionPolicy: IfHealthyBudget
+    # @schema
+    # type: [integer, string, "null"]
+    # @schema
+    # -- Maximum pods that may be unavailable (mutually exclusive with minAvailable).
+    maxUnavailable: 1
+    # @schema
+    # type: [integer, string, "null"]
+    # @schema
+    # -- Minimum pods that must stay available (mutually exclusive with maxUnavailable).
+    minAvailable: null
+  # -- ServiceAccount of the server. The server never calls the Kubernetes API,
+  # so its token is not mounted and no RBAC is granted.
+  serviceAccount:
+    # -- Whether to create the ServiceAccount.
+    create: true
+    # -- Name of the ServiceAccount. Empty defaults to `<release>-server`.
+    name: ""
+    # -- Extra annotations for the ServiceAccount.
+    annotations: {}
+  # -- Deployment-level tuning.
+  deployment:
+    # -- How many old ReplicaSets to retain.
+    revisionHistoryLimit: 1
+    # -- Extra labels for the Deployment.
+    additionalLabels: {}
+  # -- Pod-level tuning.
+  pod:
+    # -- Extra labels for the pods.
+    additionalLabels: {}
+    # -- Extra annotations for the pods.
+    annotations: {}
+
+# -- pasejo-bridge: serves single secret values of pasejo remote stores to the
+# Generic Webhook provider of external-secrets-operator. It runs as a machine
+# device of one organization and decrypts on its own, so the server never sees a
+# value; the server records every read under the tenant whose bearer token the
+# request carried.
+bridge:
+  # -- Whether to deploy pasejo-bridge.
+  enabled: false
+  # -- The pasejo-bridge image.
+  image:
+    # -- Image repository.
+    repository: metio/pasejo-bridge
+    # -- Image tag. Empty defaults to the chart's appVersion.
+    tag: ""
+  # -- The pasejo server's base URL. Required when the bridge is enabled.
+  server: ""
+  # -- The organization's identifier, as `pasejo org join` stored it in the
+  # `[[servers.orgs]]` table of the pasejo configuration. Required when the
+  # bridge is enabled.
+  org: ""
+  # -- The organization's genesis hash (base64url), as `pasejo server status`
+  # shows it. The bridge verifies the membership log against it on every read.
+  # Required when the bridge is enabled.
+  genesis: ""
+  # -- The device label approvers see. Empty keeps the bridge's default.
+  label: ""
+  # -- One entry per tenant, as
+  # `pasejo-bridge credential --tenant <tenant> --store <store>` prints it:
+  # `tenant`, `token_sha256` (the SHA-256 of the bearer token, never the token
+  # itself) and `stores`, the stores the token may read. The bridge refuses to
+  # start without one.
+  credentials: []
+  # -- The Secret holding the device keys `pasejo-bridge keygen` writes, mounted
+  # at /var/run/secrets/pasejo-bridge.
+  deviceSecret:
+    # -- Name of the Secret. Empty defaults to `<release>-bridge-device`.
+    name: ""
+    # -- Key of the device file within the Secret.
+    key: device.json
+  # -- Audience of the projected ServiceAccount token the bridge signs in with.
+  # The server's `[[workload]]` issuer must expect it.
+  audience: pasejo-server
+  # -- Seconds before a request to the server gives up.
+  timeoutSeconds: 10
+  # -- Further `config.toml` settings, appended verbatim after the keys the chart
+  # renders, so never repeat those.
+  config: ""
+  # -- The tracing filter, passed as RUST_LOG.
+  logLevel: warn
+  # -- Named container ports.
+  ports:
+    # -- The secrets API and the health endpoints. Plain HTTP inside the cluster.
+    http: 8080
+  # -- Number of replicas. Every replica signs in as the same device and
+  # serializes its reads, so one is the default.
+  replicas: 1
+  # -- Resource requests (mirrored as limits) for the bridge container.
+  resources:
+    # -- Memory (request == limit).
+    memory: 128Mi
+    # -- CPU (request == limit).
+    cpu: 50m
+    # -- Ephemeral storage (request == limit).
+    ephemeralStorage: 64Mi
+  # -- ServiceAccount of the bridge. Its projected token is the bridge's workload
+  # identity; the server's `[[workload]]` rules map
+  # `system:serviceaccount:<namespace>:<name>` to a machine name. The default
+  # API token is not mounted and no RBAC is granted.
+  serviceAccount:
+    # -- Whether to create the ServiceAccount.
+    create: true
+    # -- Name of the ServiceAccount. Empty defaults to `<release>-bridge`.
+    name: ""
+    # -- Extra annotations for the ServiceAccount.
+    annotations: {}
+  # -- Deployment-level tuning.
+  deployment:
+    # -- How many old ReplicaSets to retain.
+    revisionHistoryLimit: 1
+    # -- Extra labels for the Deployment.
+    additionalLabels: {}
+  # -- Pod-level tuning.
+  pod:
+    # -- Extra labels for the pods.
+    additionalLabels: {}
+    # -- Extra annotations for the pods.
+    annotations: {}
+
+# -- Service settings shared by both components. Each component gets a ClusterIP
+# Service; expose the server with your own Ingress or Gateway, and keep the
+# bridge inside the cluster.
+service:
+  # @schema
+  # type: string
+  # enum: ["", SingleStack, PreferDualStack, RequireDualStack]
+  # @schema
+  # -- ipFamilyPolicy for every Service the chart renders.
+  ipFamilyPolicy: ""
+  # -- ipFamilies for dual-stack Services.
+  ipFamilies: []
+
+# -- NetworkPolicies for both components, opt-in. Silently inert without a
+# NetworkPolicy controller.
+networkPolicy:
+  # -- Whether to render a NetworkPolicy per enabled component.
+  enabled: false
+  # -- Ingress to the server.
+  server:
+    # -- Sources allowed to reach the server's HTTP port, such as your Ingress
+    # controller and the bridge. Empty allows all.
+    from: []
+    # -- Sources allowed to reach the metrics port. Empty allows all.
+    metricsFrom: []
+  # -- Ingress to the bridge.
+  bridge:
+    # -- Sources allowed to reach the bridge's HTTP port. The bearer tokens and
+    # the secret values travel in plain HTTP, so admit external-secrets-operator
+    # only. Empty allows all.
+    from: []
+  # -- Extra raw ingress rules for both policies.
+  additionalIngress: []
+  # -- Egress policy. Enable only if you also allow DNS and every outbound the
+  # components need: the database and the identity provider for the server,
+  # the server for the bridge.
+  egress:
+    # -- Whether to restrict egress.
+    enabled: false
+    # -- Whether to allow cluster DNS.
+    dns: true
+    # -- Namespace of the cluster DNS.
+    dnsNamespace: kube-system
+    # -- Extra raw egress rules.
+    to: []

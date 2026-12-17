@@ -1,0 +1,167 @@
+<!--
+SPDX-FileCopyrightText: The helm-charts Authors
+SPDX-License-Identifier: 0BSD
+ -->
+
+{{ template "chart.header" . }}
+
+{{ template "chart.deprecationWarning" . }}
+
+{{ template "chart.description" . }}
+
+This [Helm chart](https://helm.sh/) deploys the two server-side components of [pasejo](https://pasejo.org), each behind its own toggle:
+
+- **`server`** (on by default) — `pasejo-server`, the sync server of pasejo remote stores. It keeps each organization's encrypted objects, encrypted index and signed membership log, signs people in through an OpenID Connect provider or passkeys, and records every access in a tamper-evident audit trail. It never sees a secret, a secret name or a store name.
+- **`bridge`** (off by default) — `pasejo-bridge`, which serves single secret values of those stores to the Generic Webhook provider of [external-secrets-operator](https://external-secrets.io/). It runs as a machine device of one organization and decrypts on its own.
+
+The chart is published in OCI format and can be downloaded from `oci://ghcr.io/metio/helm-charts/pasejo` using `helm`.
+
+Install it with:
+
+```shell
+helm install SOME_RELEASE oci://ghcr.io/metio/helm-charts/pasejo --version SOME_VERSION
+```
+
+Replace `SOME_RELEASE` and `SOME_VERSION` with appropriate values for your environment. In general, we recommend running the latest available version.
+
+## Server
+
+### Database
+
+`server.database.type` chooses where the server keeps its data. It applies its migrations on start either way.
+
+- **`sqlite`** (the default) keeps `pasejo.db` on the PersistentVolumeClaim `<release>-server-data`, mounted at `/var/lib/pasejo-server`. SQLite has one writer, so the server runs exactly one replica and updates with `Recreate`.
+- **`postgres`** connects to an external PostgreSQL and keeps no local state, so it runs `server.replicas` pods (a HorizontalPodAutoscaler when `max > min`, a PodDisruptionBudget when more than one can run). The user and password reach libpq as `PGUSER` and `PGPASSWORD` from `server.database.postgres.existingSecret`; the defaults pair with a CloudNativePG cluster named `pasejo-db` and the `pasejo-db-app` Secret it mints.
+
+```yaml
+server:
+  publicUrl: https://pasejo.example.com
+  database:
+    type: postgres
+    postgres:
+      host: pasejo-db-rw
+      existingSecret: pasejo-db-app
+  replicas:
+    min: 2
+    max: 4
+```
+
+### Keys
+
+The server reads its keys from the Secret `server.masterKey.existingSecret` (default `<release>-server`), mounted at `/var/run/secrets/pasejo-server`. It holds `master-key` and, with an identity provider, the OIDC client secret under `server.oidc.clientSecretKey`. The master key derives the server's checkpoint signing key, so create it once and keep a copy offline: a server started with a different one signs with a key every client refuses.
+
+```shell
+podman run --rm ghcr.io/metio/pasejo-server:<appVersion> keygen > master-key
+kubectl create secret generic SOME_RELEASE-server --from-file=master-key --from-file=oidc-client-secret
+```
+
+For an evaluation, `server.masterKey.generate: true` lets the chart create the Secret with a random master key. It reuses the key it finds in the cluster on every upgrade and keeps the Secret when the release is uninstalled, but a renderer without cluster access (Argo CD, `helm template`) mints a new key on every render.
+
+### Configuration
+
+The chart renders `config.toml` into a ConfigMap at `/etc/pasejo-server`, writing `listen`, `public_url`, `database_url`, `master_key_file`, `metrics_listen` and `[oidc]` from the values. Everything else goes into `server.config` as TOML, which the chart appends after its own top-level keys, and `server.files` adds files beside it, such as the JWKS a workload issuer reads:
+
+```yaml
+server:
+  publicUrl: https://pasejo.example.com
+  oidc:
+    issuer: https://id.example.com
+    clientId: pasejo
+  config: |
+    trusted_proxies = ["10.0.0.0/8"]
+
+    [[workload]]
+    issuer = "https://kubernetes.default.svc.cluster.local"
+    jwks_file = "/etc/pasejo-server/jwks.json"
+
+    [[workload.rules]]
+    subject = "system:serviceaccount:pasejo:pasejo-bridge"
+    machine = "cluster-1"
+  files:
+    jwks.json: |
+      {"keys": [...]}
+```
+
+Register `<publicUrl>/auth/callback` as the redirect URI at the identity provider. Behind an Ingress or Gateway, list its networks in `trusted_proxies`, so audit events, sign-in rate limits and the break-glass networks see the client's address. `server.metrics.enabled` serves `/metrics` on a port of its own; the main listener never serves it. `/readyz` answers 200 only while the database is reachable.
+
+Administrative commands run in the same image:
+
+```shell
+kubectl exec deploy/SOME_RELEASE-server -- pasejo-server break-glass create
+```
+
+## Bridge
+
+The bridge runs as a machine device of one organization. Create its device keys and one credential per tenant with the `pasejo-bridge` binary:
+
+```shell
+pasejo-bridge keygen --output device.json
+kubectl create secret generic SOME_RELEASE-bridge-device --from-file=device.json
+pasejo-bridge credential --tenant team-a --store prod
+```
+
+```yaml
+server:
+  enabled: false   # when the server runs elsewhere
+bridge:
+  enabled: true
+  server: https://pasejo.example.com
+  org: <organization identifier>
+  genesis: <genesis hash>
+  label: cluster-1
+  credentials:
+    - tenant: team-a
+      token_sha256: <token_sha256 printed by pasejo-bridge credential>
+      stores: [prod]
+networkPolicy:
+  enabled: true
+  bridge:
+    from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: external-secrets
+```
+
+`org` and `genesis` are the `id` and `genesis` values `pasejo org join` stored for the organization. The configuration keeps only the SHA-256 of each bearer token, so it is a ConfigMap. The bridge serves plain HTTP inside the cluster, which is why the example admits external-secrets-operator's namespace and nothing else.
+
+The bridge signs in with a projected token of its ServiceAccount (`<release>-bridge`), issued for the audience `bridge.audience` and rotated by the kubelet. The server maps it to a machine name through a `[[workload]]` issuer whose `issuer` is the cluster's service-account issuer and whose JWKS comes from `kubectl get --raw /openid/v1/jwks`, as in the server example above. Until an admin approves the device, every read answers 503 and `/readyz` keeps the pod out of the Service:
+
+```shell
+pasejo org role machine:cluster-1 member
+pasejo org approve <device> --fingerprint "<fingerprint from keygen>"
+pasejo store grant machine:cluster-1 reader --store prod
+```
+
+Each tenant namespace then gets its token in a Secret and a SecretStore pointing at the bridge's Service:
+
+```yaml
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: pasejo
+  namespace: team-a
+spec:
+  provider:
+    webhook:
+      url: "http://SOME_RELEASE-bridge.pasejo.svc:8080/v1/secrets/prod/{{ "{{" }} .remoteRef.key {{ "}}" }}"
+      result:
+        jsonPath: "$.value"
+      headers:
+        Authorization: "Bearer {{ "{{" }} .auth.token {{ "}}" }}"
+      secrets:
+        - name: auth
+          secretRef:
+            name: pasejo-bridge-credential
+```
+
+The bridge answers 404, which triggers an ExternalSecret's `deletionPolicy`, only for a name absent from an index it fetched and verified.
+
+## Pod Security Standards
+
+Every pod the chart renders meets Pod Security Standards "restricted": the images' nonroot account (65532), `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, `capabilities.drop: [ALL]` and `seccompProfile.type: RuntimeDefault`. Neither component calls the Kubernetes API, so no API token is mounted and no RBAC is granted.
+
+## Uninstall
+
+`helm uninstall` leaves the SQLite `PersistentVolumeClaim` and a chart-generated master-key Secret in place. Delete them only once no client needs the server's data or its checkpoint key.
+
+{{ template "chart.valuesSection" . }}

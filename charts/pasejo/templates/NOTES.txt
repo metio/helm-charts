@@ -1,0 +1,41 @@
+{{- /*
+SPDX-FileCopyrightText: The helm-charts Authors
+SPDX-License-Identifier: 0BSD
+*/ -}}
+pasejo ({{ .Release.Name }}) installed in namespace {{ .Release.Namespace }}.
+{{- if .Values.server.enabled }}
+
+=== pasejo-server ===
+
+Database: {{ .Values.server.database.type }}{{ if eq .Values.server.database.type "sqlite" }} on {{ if .Values.server.persistence.enabled }}the PersistentVolumeClaim {{ include "pasejo.server.name" . }}-data{{ else }}an emptyDir (EPHEMERAL - set server.persistence.enabled=true){{ end }}{{ end }}.
+Public URL: {{ .Values.server.publicUrl }}
+
+The server reads its master key from the Secret {{ include "pasejo.server.secretName" . }} (key master-key).
+{{- if not .Values.server.masterKey.generate }}
+Create it once and keep a copy offline:
+
+  podman run --rm {{ include "pasejo.image" (dict "root" . "image" .Values.server.image) }} keygen > master-key
+  kubectl --namespace {{ .Release.Namespace }} create secret generic {{ include "pasejo.server.secretName" . }} --from-file=master-key
+{{- end }}
+
+Reach it:
+
+  kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "pasejo.server.name" . }} {{ .Values.server.ports.http }}:{{ .Values.server.ports.http }}
+
+Administrative commands run in the same image:
+
+  kubectl --namespace {{ .Release.Namespace }} exec deploy/{{ include "pasejo.server.name" . }} -- pasejo-server break-glass create
+{{- end }}
+{{- if .Values.bridge.enabled }}
+
+=== pasejo-bridge ===
+
+The bridge signs in to {{ .Values.bridge.server }} as the workload
+system:serviceaccount:{{ .Release.Namespace }}:{{ include "pasejo.bridge.serviceAccountName" . }} (audience {{ .Values.bridge.audience }}).
+Until an organization admin approves its device, every read answers 503 and the
+pod stays unready. Point each tenant's SecretStore at:
+
+  http://{{ include "pasejo.bridge.name" . }}.{{ .Release.Namespace }}.svc:{{ .Values.bridge.ports.http }}/v1/secrets/<store>/{{ "{{" }} .remoteRef.key {{ "}}" }}
+{{- end }}
+
+Docs: https://pasejo.org

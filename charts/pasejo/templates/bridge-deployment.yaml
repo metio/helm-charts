@@ -1,0 +1,155 @@
+{{- /*
+SPDX-FileCopyrightText: The helm-charts Authors
+SPDX-License-Identifier: 0BSD
+*/ -}}
+{{- if .Values.bridge.enabled -}}
+{{- $b := .Values.bridge -}}
+{{- $ctx := dict "root" . "component" "bridge" -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "pasejo.bridge.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pasejo.labels" $ctx | nindent 4 }}
+    {{- with $b.deployment.additionalLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  annotations:
+    # kube-score ignores for design-deliberate findings:
+    #   container-image-pull-policy — IfNotPresent is correct for tagged
+    #     release images.
+    #   pod-networkpolicy — the NetworkPolicy is opt-in via networkPolicy.enabled.
+    #   deployment-has-host-podantiaffinity — replicas spread through
+    #     topologySpreadConstraints; the podAntiAffinity block targets OTHER releases.
+    #   deployment-replicas — every replica signs in as the same device, so one
+    #     is the default.
+    #   deployment-has-poddisruptionbudget — a single-replica workload must not
+    #     carry a PDB (it would block node drains).
+    kube-score/ignore: container-image-pull-policy,pod-networkpolicy,deployment-has-host-podantiaffinity,deployment-replicas,deployment-has-poddisruptionbudget
+spec:
+  replicas: {{ $b.replicas }}
+  revisionHistoryLimit: {{ $b.deployment.revisionHistoryLimit }}
+  selector:
+    matchLabels:
+      {{- include "pasejo.selectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "pasejo.labels" $ctx | nindent 8 }}
+        {{- with $b.pod.additionalLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      annotations:
+        # Rolls the pods when the configuration changes.
+        checksum/config: {{ include (print $.Template.BasePath "/bridge-configmap.yaml") . | sha256sum }}
+        {{- with $b.pod.annotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: {{ .Chart.Name }}
+                    app.kubernetes.io/component: bridge
+                    app.kubernetes.io/part-of: {{ .Chart.Name }}
+                  matchExpressions:
+                    - key: app.kubernetes.io/instance
+                      operator: NotIn
+                      values:
+                        - {{ .Release.Name }}
+                topologyKey: kubernetes.io/hostname
+              weight: 100
+      # Scoped to this release's version, so a rolling update spreads the new
+      # pods among themselves instead of around the old ones.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ .Chart.Name }}
+              app.kubernetes.io/component: bridge
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+              app.kubernetes.io/part-of: {{ .Chart.Name }}
+              helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+      {{- if $b.serviceAccount.create }}
+      serviceAccountName: {{ include "pasejo.bridge.serviceAccountName" . }}
+      {{- end }}
+      # The bridge never calls the Kubernetes API. Its identity is the projected
+      # token below, issued for the server's audience, not the API token.
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "pasejo.podSecurityContext" . | nindent 8 }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: bridge
+          image: {{ include "pasejo.image" (dict "root" . "image" $b.image) | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - serve
+          env:
+            - name: PASEJO_BRIDGE_CONFIG
+              value: /etc/pasejo-bridge/config.toml
+            - name: RUST_LOG
+              value: {{ $b.logLevel | quote }}
+          ports:
+            - containerPort: {{ $b.ports.http }}
+              name: http
+              protocol: TCP
+          # /readyz answers 200 only once an organization admin approved the
+          # device, which keeps an unapproved bridge out of the Service.
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            {{- include "pasejo.resources" $b.resources | nindent 12 }}
+          securityContext:
+            {{- include "pasejo.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/pasejo-bridge
+              readOnly: true
+            - name: device
+              mountPath: /var/run/secrets/pasejo-bridge
+              readOnly: true
+            - name: workload-token
+              mountPath: /var/run/secrets/pasejo
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "pasejo.bridge.name" . }}
+        - name: device
+          secret:
+            secretName: {{ include "pasejo.bridge.deviceSecretName" . }}
+            defaultMode: 0440
+        # The kubelet rotates this token; the bridge reads it again whenever its
+        # session expires.
+        - name: workload-token
+          projected:
+            defaultMode: 0440
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  audience: {{ $b.audience }}
+                  expirationSeconds: 3600
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+{{- end }}

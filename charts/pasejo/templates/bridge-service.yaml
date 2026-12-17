@@ -1,0 +1,28 @@
+{{- /*
+SPDX-FileCopyrightText: The helm-charts Authors
+SPDX-License-Identifier: 0BSD
+*/ -}}
+{{- if .Values.bridge.enabled -}}
+{{- $ctx := dict "root" . "component" "bridge" -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "pasejo.bridge.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pasejo.labels" $ctx | nindent 4 }}
+spec:
+  {{- with .Values.service.ipFamilyPolicy }}
+  ipFamilyPolicy: {{ . }}
+  {{- end }}
+  {{- with .Values.service.ipFamilies }}
+  ipFamilies:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  ports:
+    - port: {{ .Values.bridge.ports.http }}
+      targetPort: http
+      name: http
+  selector:
+    {{- include "pasejo.selectorLabels" $ctx | nindent 4 }}
+{{- end }}

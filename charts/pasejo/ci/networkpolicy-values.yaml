@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: The helm-charts Authors
+# SPDX-License-Identifier: 0BSD
+
+# The SQLite server behind a NetworkPolicy with metrics, egress restricted to DNS.
+server:
+  masterKey:
+    generate: true
+  metrics:
+    enabled: true
+networkPolicy:
+  enabled: true
+  server:
+    from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: ingress-nginx
+  egress:
+    enabled: true
+    dns: true
