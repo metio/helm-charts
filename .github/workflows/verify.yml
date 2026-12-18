@@ -29,7 +29,7 @@ jobs:
       - id: list
         name: List changed charts
         run: |
-          changed="$(ct list-changed --config ct.yaml || true)"
+          changed="$(bash -euo pipefail scripts/verify-select.sh || true)"
           if [ -z "$changed" ]; then
             {
               echo "any=false"
