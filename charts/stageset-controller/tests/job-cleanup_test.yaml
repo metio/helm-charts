@@ -268,3 +268,18 @@ tests:
       - notContains:
           path: spec.template.spec.containers[0].args
           content: --all-namespaces
+
+  - it: cleanup pod carries a cleanup component, outside the controller's selectors
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - equal:
+          path: spec.template.metadata.labels["app.kubernetes.io/component"]
+          value: cleanup
+      - equal:
+          path: spec.template.metadata.labels["app.kubernetes.io/name"]
+          value: stageset-controller
+      - equal:
+          path: spec.template.metadata.labels["app.kubernetes.io/instance"]
+          value: RELEASE-NAME

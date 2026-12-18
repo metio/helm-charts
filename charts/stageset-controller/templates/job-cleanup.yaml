@@ -148,7 +148,13 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "stageset.selectorLabels" . | nindent 8 }}
+        # The cleanup pod stays outside the controller selectors (Deployment,
+        # PodDisruptionBudget, NetworkPolicies, Services), which a Job-owned pod
+        # must not match.
+        app.kubernetes.io/name: {{ .Chart.Name }}
+        app.kubernetes.io/component: cleanup
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/part-of: {{ .Chart.Name }}
     spec:
       restartPolicy: OnFailure
       serviceAccountName: {{ include "stageset.name" . }}-cleanup
