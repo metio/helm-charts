@@ -41,7 +41,7 @@ Set `mode` to choose how tik runs:
     signingKeySecret: { name: tik-signing-key }   # so it can sign events it writes
     config: |
       {:pipelines
-       [{:id :board :watch true :run ["serve" "--port" "7777"]}
+       [{:id :board :watch true :run ["serve" "--port" "{{ "{{" }} .Values.ports.http {{ "}}" }}"]}
         {:id :mail  :watch true :run ["bridge" "imap" "--watch" "--config" "/etc/tik/mail.edn"] :as "tik-backend"}
         {:id :release :every "PT1H" :run ["recur" "release-train"] :period :iso-week :as "tik-backend"}]}
     files:

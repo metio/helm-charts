@@ -1,0 +1,12 @@
+{{- /*
+SPDX-FileCopyrightText: The helm-charts Authors
+SPDX-License-Identifier: 0BSD
+
+Every ingest template renders in split mode only: in backend mode the
+supervisor ingests mail through a bridge pipeline in backend.config. An
+ingest.enabled=true under mode: backend would otherwise render no ingester and
+no error, leaving mail unprocessed, so it is rejected at render time.
+*/ -}}
+{{- if and (eq .Values.mode "backend") .Values.ingest.enabled -}}
+{{- fail "ingest.enabled applies to mode: split only. In mode: backend, ingest mail with a bridge pipeline in backend.config (e.g. {:id :mail :watch true :run [\"bridge\" \"imap\" \"--watch\" \"--config\" \"/etc/tik/mail.edn\"] :as \"tik-backend\"} with mail.edn in backend.files), and set ingest.enabled=false; or set mode: split." -}}
+{{- end -}}
