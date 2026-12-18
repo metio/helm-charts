@@ -114,3 +114,15 @@ limits:
   memory: {{ .memory }}
   ephemeral-storage: {{ .ephemeralStorage }}
 {{- end -}}
+
+{{- /* The server the bridge signs in to: bridge.server, or the server Service
+       of this release when the release runs one. */ -}}
+{{- define "pasejo.bridge.server" -}}
+{{- if .Values.bridge.server -}}
+{{ .Values.bridge.server }}
+{{- else if .Values.server.enabled -}}
+http://{{ include "pasejo.server.name" . }}.{{ .Release.Namespace }}.svc:{{ .Values.server.ports.http }}
+{{- else -}}
+{{ fail "bridge.server is required when bridge.enabled is true and server.enabled is false" }}
+{{- end -}}
+{{- end -}}

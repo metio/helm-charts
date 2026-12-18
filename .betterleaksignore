@@ -6,3 +6,10 @@
 # path, not a password. The entry names that commit, so the same text added
 # anywhere else is still reported.
 3f27e5191ff7a2fee26029e9b50763019c4fbec2:charts/tik/README.md.gotmpl:generic-password:84
+
+# The pasejo chart's test and ci values in fc48157 used the SHA-256 of "test"
+# as a placeholder token_sha256: a hash of a public word, not a credential.
+# Later commits use a low-entropy placeholder instead.
+fc48157faa5c6f6c21f6f26a082396b27553f8cb:charts/pasejo/tests/values/bridge.yaml:generic-api-key:11
+fc48157faa5c6f6c21f6f26a082396b27553f8cb:charts/pasejo/ci/static-bridge-values.yaml:generic-api-key:16
+fc48157faa5c6f6c21f6f26a082396b27553f8cb:charts/pasejo/tests/bridge_test.yaml:generic-api-key:35

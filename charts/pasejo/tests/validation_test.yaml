@@ -5,6 +5,7 @@ suite: test pasejo render-time validation
 templates:
   - server-configmap.yaml
   - bridge-configmap.yaml
+  - validate.yaml
 values:
   - values/bridge.yaml
 tests:
@@ -27,7 +28,7 @@ tests:
     set:
       bridge.credentials:
         - tenant: team-a
-          token_sha256: abc
+          token_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     asserts:
       - failedTemplate:
           errorMessage: every bridge.credentials entry needs stores, the stores its token may read
@@ -38,3 +39,19 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: bridge.org is required when bridge.enabled is true
+  - it: refuses a release with neither component
+    template: validate.yaml
+    set:
+      server.enabled: false
+      bridge.enabled: false
+    asserts:
+      - failedTemplate:
+          errorMessage: "server.enabled and bridge.enabled are both false, so this release would deploy nothing: enable the server, the bridge, or both"
+  - it: refuses a bridge-only release without a server URL
+    template: bridge-configmap.yaml
+    set:
+      server.enabled: false
+      bridge.server: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: bridge.server is required when bridge.enabled is true and server.enabled is false

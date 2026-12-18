@@ -30,7 +30,7 @@ Administrative commands run in the same image:
 
 === pasejo-bridge ===
 
-The bridge signs in to {{ .Values.bridge.server }} as the workload
+The bridge signs in to {{ include "pasejo.bridge.server" . }} as the workload
 system:serviceaccount:{{ .Release.Namespace }}:{{ include "pasejo.bridge.serviceAccountName" . }} (audience {{ .Values.bridge.audience }}).
 Until an organization admin approves its device, every read answers 503 and the
 pod stays unready. Point each tenant's SecretStore at:

@@ -224,7 +224,9 @@ bridge:
     repository: metio/pasejo-bridge
     # -- Image tag. Empty defaults to the chart's appVersion.
     tag: ""
-  # -- The pasejo server's base URL. Required when the bridge is enabled.
+  # -- The pasejo server's base URL. Empty, the bridge signs in to the server
+  # Service of this release, so it is required only when server.enabled is
+  # false.
   server: ""
   # -- The organization's identifier, as `pasejo org join` stored it in the
   # `[[servers.orgs]]` table of the pasejo configuration. Required when the
@@ -236,6 +238,21 @@ bridge:
   genesis: ""
   # -- The device label approvers see. Empty keeps the bridge's default.
   label: ""
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  #   properties:
+  #     tenant:
+  #       type: string
+  #     token_sha256:
+  #       type: string
+  #       pattern: "^[0-9a-fA-F]{64}$"
+  #     stores:
+  #       type: array
+  #       items:
+  #         type: string
+  # @schema
   # -- One entry per tenant, as
   # `pasejo-bridge credential --tenant <tenant> --store <store>` prints it:
   # `tenant`, `token_sha256` (the SHA-256 of the bearer token, never the token

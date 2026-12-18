@@ -24,6 +24,50 @@ helm install SOME_RELEASE oci://ghcr.io/metio/helm-charts/pasejo --version SOME_
 
 Replace `SOME_RELEASE` and `SOME_VERSION` with appropriate values for your environment. In general, we recommend running the latest available version.
 
+## Install modes
+
+A release deploys the server, the bridge, or both. A disabled component renders none of its objects, and a release with both disabled refuses to render.
+
+- **Server only** (the default) — the sync server, for example in the cluster that hosts your organizations. Clients and bridges in other clusters reach it through your Ingress or Gateway.
+
+  ```yaml
+  server:
+    publicUrl: https://pasejo.example.com
+  ```
+
+- **Bridge only** — the bridge beside external-secrets-operator in a workload cluster, signing in to a server that runs elsewhere. `bridge.server` is required in this mode.
+
+  ```yaml
+  server:
+    enabled: false
+  bridge:
+    enabled: true
+    server: https://pasejo.example.com
+    org: <organization identifier>
+    genesis: <genesis hash>
+    credentials:
+      - tenant: team-a
+        token_sha256: "<token_sha256 printed by pasejo-bridge credential>"
+        stores: [prod]
+  ```
+
+- **Both** — the server and a bridge in one release. With `bridge.server` left empty, the bridge signs in to the release's own server Service (`http://<release>-server.<namespace>.svc:<server.ports.http>`) and its traffic stays inside the cluster. The server still needs a `[[workload]]` issuer for the bridge's ServiceAccount, and the device needs an admin's approval, as described under [Bridge](#bridge).
+
+  ```yaml
+  server:
+    publicUrl: https://pasejo.example.com
+  bridge:
+    enabled: true
+    org: <organization identifier>
+    genesis: <genesis hash>
+    credentials:
+      - tenant: team-a
+        token_sha256: "<token_sha256 printed by pasejo-bridge credential>"
+        stores: [prod]
+  ```
+
+Quote `token_sha256`: a hash of only digits, or one shaped like a number such as `123e4567…`, would otherwise reach the chart as a number, which the values schema refuses.
+
 ## Server
 
 ### Database
@@ -111,7 +155,7 @@ bridge:
   label: cluster-1
   credentials:
     - tenant: team-a
-      token_sha256: <token_sha256 printed by pasejo-bridge credential>
+      token_sha256: "<token_sha256 printed by pasejo-bridge credential>"
       stores: [prod]
 networkPolicy:
   enabled: true
