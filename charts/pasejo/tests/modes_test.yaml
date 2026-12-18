@@ -1,0 +1,253 @@
+# SPDX-FileCopyrightText: The helm-charts Authors
+# SPDX-License-Identifier: 0BSD
+
+# The three install modes: server only, bridge only, and both. Each disabled
+# component renders none of its objects, and a release with neither refuses
+# to render (see validation_test.yaml).
+suite: test pasejo install modes
+templates:
+  - server-deployment.yaml
+  - server-configmap.yaml
+  - server-secret.yaml
+  - server-pvc.yaml
+  - server-service.yaml
+  - server-serviceaccount.yaml
+  - server-horizontalpodautoscaler.yaml
+  - server-poddisruptionbudget.yaml
+  - bridge-deployment.yaml
+  - bridge-configmap.yaml
+  - bridge-service.yaml
+  - bridge-serviceaccount.yaml
+  - networkpolicy.yaml
+  - validate.yaml
+values:
+  - values/bridge.yaml
+  - values/full.yaml
+tests:
+  - it: server only (SQLite) renders every server object and no bridge object
+    set:
+      bridge.enabled: false
+    asserts:
+      - template: server-deployment.yaml
+        hasDocuments:
+          count: 1
+      - template: server-configmap.yaml
+        hasDocuments:
+          count: 1
+      - template: server-secret.yaml
+        hasDocuments:
+          count: 1
+      - template: server-service.yaml
+        hasDocuments:
+          count: 1
+      - template: server-serviceaccount.yaml
+        hasDocuments:
+          count: 1
+      - template: server-pvc.yaml
+        hasDocuments:
+          count: 1
+      - template: networkpolicy.yaml
+        hasDocuments:
+          count: 1
+      - template: bridge-deployment.yaml
+        hasDocuments:
+          count: 0
+      - template: bridge-configmap.yaml
+        hasDocuments:
+          count: 0
+      - template: bridge-service.yaml
+        hasDocuments:
+          count: 0
+      - template: bridge-serviceaccount.yaml
+        hasDocuments:
+          count: 0
+      - template: server-horizontalpodautoscaler.yaml
+        hasDocuments:
+          count: 0
+      - template: server-poddisruptionbudget.yaml
+        hasDocuments:
+          count: 0
+      - template: validate.yaml
+        hasDocuments:
+          count: 0
+      - template: networkpolicy.yaml
+        equal:
+          path: spec.podSelector.matchLabels["app.kubernetes.io/component"]
+          value: server
+  - it: server only (PostgreSQL) renders the HPA and PDB and no bridge object
+    set:
+      bridge.enabled: false
+      server.database.type: postgres
+      server.replicas.max: 4
+    asserts:
+      - template: server-deployment.yaml
+        hasDocuments:
+          count: 1
+      - template: server-configmap.yaml
+        hasDocuments:
+          count: 1
+      - template: server-secret.yaml
+        hasDocuments:
+          count: 1
+      - template: server-service.yaml
+        hasDocuments:
+          count: 1
+      - template: server-serviceaccount.yaml
+        hasDocuments:
+          count: 1
+      - template: server-horizontalpodautoscaler.yaml
+        hasDocuments:
+          count: 1
+      - template: server-poddisruptionbudget.yaml
+        hasDocuments:
+          count: 1
+      - template: networkpolicy.yaml
+        hasDocuments:
+          count: 1
+      - template: bridge-deployment.yaml
+        hasDocuments:
+          count: 0
+      - template: bridge-configmap.yaml
+        hasDocuments:
+          count: 0
+      - template: bridge-service.yaml
+        hasDocuments:
+          count: 0
+      - template: bridge-serviceaccount.yaml
+        hasDocuments:
+          count: 0
+      - template: server-pvc.yaml
+        hasDocuments:
+          count: 0
+  - it: bridge only renders no server object, whatever server values say (SQLite)
+    set:
+      server.enabled: false
+    asserts:
+      - template: bridge-deployment.yaml
+        hasDocuments:
+          count: 1
+      - template: bridge-configmap.yaml
+        hasDocuments:
+          count: 1
+      - template: bridge-service.yaml
+        hasDocuments:
+          count: 1
+      - template: bridge-serviceaccount.yaml
+        hasDocuments:
+          count: 1
+      - template: networkpolicy.yaml
+        hasDocuments:
+          count: 1
+      - template: server-deployment.yaml
+        hasDocuments:
+          count: 0
+      - template: server-configmap.yaml
+        hasDocuments:
+          count: 0
+      - template: server-secret.yaml
+        hasDocuments:
+          count: 0
+      - template: server-service.yaml
+        hasDocuments:
+          count: 0
+      - template: server-serviceaccount.yaml
+        hasDocuments:
+          count: 0
+      - template: server-pvc.yaml
+        hasDocuments:
+          count: 0
+      - template: server-horizontalpodautoscaler.yaml
+        hasDocuments:
+          count: 0
+      - template: server-poddisruptionbudget.yaml
+        hasDocuments:
+          count: 0
+      - template: validate.yaml
+        hasDocuments:
+          count: 0
+      - template: networkpolicy.yaml
+        equal:
+          path: spec.podSelector.matchLabels["app.kubernetes.io/component"]
+          value: bridge
+  - it: bridge only renders no server object, whatever server values say (PostgreSQL)
+    set:
+      server.enabled: false
+      server.database.type: postgres
+      server.replicas.max: 4
+    asserts:
+      - template: server-deployment.yaml
+        hasDocuments:
+          count: 0
+      - template: server-configmap.yaml
+        hasDocuments:
+          count: 0
+      - template: server-secret.yaml
+        hasDocuments:
+          count: 0
+      - template: server-service.yaml
+        hasDocuments:
+          count: 0
+      - template: server-serviceaccount.yaml
+        hasDocuments:
+          count: 0
+      - template: server-pvc.yaml
+        hasDocuments:
+          count: 0
+      - template: server-horizontalpodautoscaler.yaml
+        hasDocuments:
+          count: 0
+      - template: server-poddisruptionbudget.yaml
+        hasDocuments:
+          count: 0
+  - it: both render every object of both components
+    asserts:
+      - template: server-deployment.yaml
+        hasDocuments:
+          count: 1
+      - template: server-configmap.yaml
+        hasDocuments:
+          count: 1
+      - template: server-secret.yaml
+        hasDocuments:
+          count: 1
+      - template: server-service.yaml
+        hasDocuments:
+          count: 1
+      - template: server-serviceaccount.yaml
+        hasDocuments:
+          count: 1
+      - template: server-pvc.yaml
+        hasDocuments:
+          count: 1
+      - template: bridge-deployment.yaml
+        hasDocuments:
+          count: 1
+      - template: bridge-configmap.yaml
+        hasDocuments:
+          count: 1
+      - template: bridge-service.yaml
+        hasDocuments:
+          count: 1
+      - template: bridge-serviceaccount.yaml
+        hasDocuments:
+          count: 1
+      - template: networkpolicy.yaml
+        hasDocuments:
+          count: 2
+  - it: both point the bridge at the release's own server Service by default
+    template: bridge-configmap.yaml
+    set:
+      bridge.server: ""
+    release:
+      name: pasejo
+      namespace: secrets
+    asserts:
+      - matchRegex:
+          path: data["config.toml"]
+          pattern: '(?m)^server = "http://pasejo-server\.secrets\.svc:8080"$'
+  - it: both keep an explicit bridge.server over the in-release Service
+    template: bridge-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["config.toml"]
+          pattern: '(?m)^server = "https://pasejo\.example\.com"$'

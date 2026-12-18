@@ -248,7 +248,10 @@ jobs:
           # released yet); the changed job computed the exclude list.
           # ci/additional-*-values.yaml adds consumer-supplied containers whose
           # images do not exist, so those variants are linted but not installed.
-          rm -f charts/*/ci/additional-*-values.yaml
+          # ci/static-*-values.yaml needs a counterpart outside the cluster (a
+          # database, an approved device on a live server), so it is linted and
+          # scored but not installed either.
+          rm -f charts/*/ci/additional-*-values.yaml charts/*/ci/static-*-values.yaml
           excluded="${NEEDS_CHANGED_OUTPUTS_EXCLUDED}"
           if [ -n "$excluded" ]; then
             ct install --config ct.yaml --excluded-charts "$excluded"

@@ -21,6 +21,7 @@ Charts:
 | `charts/jaas` | JaaS (Jsonnet-as-a-Service) operator + HTTP evaluator | [metio/jaas](https://github.com/metio/jaas) |
 | `charts/stageset-controller` | ordered, gated multi-stage Flux deployments | [metio/stageset-controller](https://github.com/metio/stageset-controller) |
 | `charts/joi` | [JOI](https://github.com/metio/jsonnet-oci-images) images as Flux `OCIRepository` + JaaS `JsonnetLibrary` pairs | [metio/jsonnet-oci-images](https://github.com/metio/jsonnet-oci-images) |
+| `charts/pasejo` | pasejo-server and the external-secrets-operator bridge pasejo-bridge | [metio/pasejo](https://github.com/metio/pasejo) |
 
 Charts publish to **`oci://ghcr.io/metio/helm-charts/<name>`**. (GHCR package
 names are free-form and decoupled from the repo name — `helm-charts/` is a
@@ -154,6 +155,9 @@ A chart's verification has these distinct layers, in roughly increasing cost:
   `ci/additional-*-values.yaml` files are the exception: they add containers and
   resources the chart consumer supplies, so ct lint reads them while kube-score,
   the registry sweep and `ct install` skip them.
+  `ci/static-*-values.yaml` files go through every static gate but are not
+  installed: they need a counterpart outside the cluster (a database, an approved
+  device on a live server) that kind does not provide.
 - **kubeconform** — validate the rendered manifests (including the chart's CRDs)
   against Kubernetes + the CRD catalog.
 - **CRD-sync gate** — vendored CRDs match the source repo's tag for `appVersion`

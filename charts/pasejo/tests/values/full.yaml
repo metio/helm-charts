@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: The helm-charts Authors
+# SPDX-License-Identifier: 0BSD
+
+# Every optional object of both components switched on, so a test that
+# disables one component proves that none of its objects survive.
+server:
+  masterKey:
+    generate: true
+  metrics:
+    enabled: true
+networkPolicy:
+  enabled: true

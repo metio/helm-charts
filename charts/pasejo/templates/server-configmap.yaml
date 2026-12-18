@@ -1,0 +1,45 @@
+{{- /*
+SPDX-FileCopyrightText: The helm-charts Authors
+SPDX-License-Identifier: 0BSD
+*/ -}}
+{{- if .Values.server.enabled -}}
+{{- $s := .Values.server -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "pasejo.server.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pasejo.labels" (dict "root" . "component" "server") | nindent 4 }}
+data:
+  {{- /* TOML basic strings share JSON's escapes, so toJson quotes every string
+         the chart writes. The chart's keys come first, because top-level keys
+         must precede the tables of server.config. */}}
+  config.toml: |
+    listen = {{ printf "0.0.0.0:%d" (int $s.ports.http) | toJson }}
+    public_url = {{ required "server.publicUrl is required" $s.publicUrl | toJson }}
+    database_url = {{ include "pasejo.server.databaseUrl" . | toJson }}
+    master_key_file = "/var/run/secrets/pasejo-server/master-key"
+    {{- if $s.metrics.enabled }}
+    metrics_listen = {{ printf "0.0.0.0:%d" (int $s.ports.metrics) | toJson }}
+    {{- end }}
+    {{- with $s.config }}
+    {{- . | trimSuffix "\n" | nindent 4 }}
+    {{- end }}
+    {{- if $s.oidc.issuer }}
+
+    [oidc]
+    issuer = {{ $s.oidc.issuer | toJson }}
+    client_id = {{ required "server.oidc.clientId is required with server.oidc.issuer" $s.oidc.clientId | toJson }}
+    {{- with $s.oidc.clientSecretKey }}
+    client_secret_file = {{ printf "/var/run/secrets/pasejo-server/%s" . | toJson }}
+    {{- end }}
+    {{- with $s.oidc.scopes }}
+    scopes = {{ toJson . }}
+    {{- end }}
+    {{- end }}
+  {{- range $name, $content := $s.files }}
+  {{ $name }}: |
+    {{- $content | trimSuffix "\n" | nindent 4 }}
+  {{- end }}
+{{- end }}

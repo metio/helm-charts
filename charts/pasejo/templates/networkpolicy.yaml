@@ -1,0 +1,71 @@
+{{- /*
+SPDX-FileCopyrightText: The helm-charts Authors
+SPDX-License-Identifier: 0BSD
+*/ -}}
+{{- if .Values.networkPolicy.enabled }}
+{{- $np := .Values.networkPolicy }}
+{{- range $component := list "server" "bridge" }}
+{{- $values := index $.Values $component }}
+{{- if $values.enabled }}
+{{- $ctx := dict "root" $ "component" $component }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ printf "%s-%s" $.Release.Name $component }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pasejo.labels" $ctx | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "pasejo.selectorLabels" $ctx | nindent 6 }}
+  policyTypes:
+    - Ingress
+    {{- if $np.egress.enabled }}
+    - Egress
+    {{- end }}
+  ingress:
+    # The HTTP port also answers the kubelet probes, which come from the node
+    # IP (not expressible as a podSelector), so it stays open unless scoped by
+    # networkPolicy.<component>.from.
+    - ports:
+        - protocol: TCP
+          port: {{ $values.ports.http }}
+      {{- with (index $np $component).from }}
+      from:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    {{- if and (eq $component "server") $values.metrics.enabled }}
+    - ports:
+        - protocol: TCP
+          port: {{ $values.ports.metrics }}
+      {{- with $np.server.metricsFrom }}
+      from:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    {{- end }}
+    {{- with $np.additionalIngress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- if $np.egress.enabled }}
+  egress:
+    {{- if $np.egress.dns }}
+    # Cluster DNS — without this an Egress policy denies name resolution.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $np.egress.dnsNamespace }}
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    {{- end }}
+    {{- with $np.egress.to }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

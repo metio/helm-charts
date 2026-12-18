@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: The helm-charts Authors
+# SPDX-License-Identifier: 0BSD
+
+# The server on PostgreSQL, autoscaled, with an identity provider and workload
+# issuers. It needs a database, so it is linted and scored but not installed.
+server:
+  publicUrl: https://pasejo.example.com
+  database:
+    type: postgres
+  replicas:
+    min: 2
+    max: 4
+  metrics:
+    enabled: true
+  oidc:
+    issuer: https://id.example.com
+    clientId: pasejo
+  config: |
+    trusted_proxies = ["10.0.0.0/8"]
+
+    [audit]
+    stdout = true
+
+    [[workload]]
+    issuer = "https://kubernetes.default.svc.cluster.local"
+    jwks_file = "/etc/pasejo-server/jwks.json"
+
+    [[workload.rules]]
+    subject = "system:serviceaccount:pasejo:pasejo-bridge"
+    machine = "cluster-1"
+  files:
+    jwks.json: |
+      {"keys": []}

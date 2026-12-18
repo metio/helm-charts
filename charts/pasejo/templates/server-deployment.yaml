@@ -1,0 +1,190 @@
+{{- /*
+SPDX-FileCopyrightText: The helm-charts Authors
+SPDX-License-Identifier: 0BSD
+*/ -}}
+{{- if .Values.server.enabled -}}
+{{- $s := .Values.server -}}
+{{- $ctx := dict "root" . "component" "server" -}}
+{{- $scales := include "pasejo.server.scales" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "pasejo.server.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pasejo.labels" $ctx | nindent 4 }}
+    {{- with $s.deployment.additionalLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  annotations:
+    # kube-score ignores for design-deliberate findings:
+    #   container-image-pull-policy — IfNotPresent is correct for tagged
+    #     release images.
+    #   pod-networkpolicy — the NetworkPolicy is opt-in via networkPolicy.enabled.
+    #   deployment-has-host-podantiaffinity — replicas spread through
+    #     topologySpreadConstraints; the podAntiAffinity block targets OTHER releases.
+    #   deployment-replicas — SQLite has exactly one writer, so that mode runs
+    #     one replica; PostgreSQL scales through server.replicas.
+    #   deployment-has-poddisruptionbudget — the PDB renders only when more than
+    #     one replica can run (a single-replica PDB would block node drains).
+    #   deployment-strategy — SQLite updates with Recreate, since its single
+    #     writer holds a ReadWriteOnce volume; PostgreSQL rolls.
+    kube-score/ignore: container-image-pull-policy,pod-networkpolicy,deployment-has-host-podantiaffinity,deployment-replicas,deployment-has-poddisruptionbudget,deployment-strategy
+spec:
+  {{- if not $scales }}
+  replicas: 1
+  {{- else if not (gt ($s.replicas.max | int) ($s.replicas.min | int)) }}
+  replicas: {{ $s.replicas.min }}
+  {{- end }}
+  revisionHistoryLimit: {{ $s.deployment.revisionHistoryLimit }}
+  {{- if not $scales }}
+  # Recreate: a ReadWriteOnce volume cannot be mounted by a second pod while the
+  # old one holds it, and SQLite has one writer, so a rolling update would
+  # deadlock.
+  strategy:
+    type: Recreate
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "pasejo.selectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "pasejo.labels" $ctx | nindent 8 }}
+        {{- with $s.pod.additionalLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      annotations:
+        # Rolls the pods when the configuration changes.
+        checksum/config: {{ include (print $.Template.BasePath "/server-configmap.yaml") . | sha256sum }}
+        {{- with $s.pod.annotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      terminationGracePeriodSeconds: 30
+      {{- if $scales }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: {{ .Chart.Name }}
+                    app.kubernetes.io/component: server
+                    app.kubernetes.io/part-of: {{ .Chart.Name }}
+                  matchExpressions:
+                    - key: app.kubernetes.io/instance
+                      operator: NotIn
+                      values:
+                        - {{ .Release.Name }}
+                topologyKey: kubernetes.io/hostname
+              weight: 100
+      # Scoped to this release's version, so a rolling update spreads the new
+      # pods among themselves instead of around the old ones.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ .Chart.Name }}
+              app.kubernetes.io/component: server
+              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+              app.kubernetes.io/part-of: {{ .Chart.Name }}
+              helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+      {{- end }}
+      {{- if $s.serviceAccount.create }}
+      serviceAccountName: {{ include "pasejo.server.serviceAccountName" . }}
+      {{- end }}
+      # pasejo-server never calls the Kubernetes API.
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "pasejo.podSecurityContext" . | nindent 8 }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: server
+          image: {{ include "pasejo.image" (dict "root" . "image" $s.image) | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - serve
+          env:
+            - name: PASEJO_SERVER_CONFIG
+              value: /etc/pasejo-server/config.toml
+            - name: RUST_LOG
+              value: {{ $s.logLevel | quote }}
+            {{- if eq $s.database.type "postgres" }}
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $s.database.postgres.existingSecret }}
+                  key: {{ $s.database.postgres.usernameKey }}
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $s.database.postgres.existingSecret }}
+                  key: {{ $s.database.postgres.passwordKey }}
+            {{- end }}
+          ports:
+            - containerPort: {{ $s.ports.http }}
+              name: http
+              protocol: TCP
+            {{- if $s.metrics.enabled }}
+            - containerPort: {{ $s.ports.metrics }}
+              name: metrics
+              protocol: TCP
+            {{- end }}
+          # The server applies its migrations before it listens.
+          startupProbe:
+            periodSeconds: 5
+            failureThreshold: 24
+            httpGet:
+              path: /healthz
+              port: http
+          # /readyz answers 200 only while the database is reachable.
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            {{- include "pasejo.resources" $s.resources | nindent 12 }}
+          securityContext:
+            {{- include "pasejo.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/pasejo-server
+              readOnly: true
+            - name: keys
+              mountPath: /var/run/secrets/pasejo-server
+              readOnly: true
+            - name: data
+              mountPath: /var/lib/pasejo-server
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "pasejo.server.name" . }}
+        - name: keys
+          secret:
+            secretName: {{ include "pasejo.server.secretName" . }}
+            defaultMode: 0440
+        - name: data
+          {{- if and (eq $s.database.type "sqlite") $s.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "pasejo.server.name" . }}-data
+          {{- else }}
+          emptyDir:
+            sizeLimit: {{ if eq $s.database.type "sqlite" }}{{ $s.persistence.size }}{{ else }}64Mi{{ end }}
+          {{- end }}
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+{{- end }}

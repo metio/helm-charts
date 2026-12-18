@@ -54,6 +54,7 @@
       ],
       "matchPackageNames": [
         "metio/jaas",
+        "metio/pasejo",
         "metio/stageset-controller"
       ],
       "maxMajorIncrement": 0,

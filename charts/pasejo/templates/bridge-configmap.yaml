@@ -1,0 +1,45 @@
+{{- /*
+SPDX-FileCopyrightText: The helm-charts Authors
+SPDX-License-Identifier: 0BSD
+*/ -}}
+{{- if .Values.bridge.enabled -}}
+{{- $b := .Values.bridge -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "pasejo.bridge.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pasejo.labels" (dict "root" . "component" "bridge") | nindent 4 }}
+data:
+  {{- /* The credentials keep only the SHA-256 of each bearer token, so the
+         configuration is a ConfigMap. TOML basic strings share JSON's escapes,
+         so toJson quotes every string the chart writes. */}}
+  config.toml: |
+    listen = {{ printf "0.0.0.0:%d" (int $b.ports.http) | toJson }}
+    server = {{ include "pasejo.bridge.server" . | toJson }}
+    org = {{ required "bridge.org is required when bridge.enabled is true" $b.org | toJson }}
+    genesis = {{ required "bridge.genesis is required when bridge.enabled is true" $b.genesis | toJson }}
+    device_file = {{ printf "/var/run/secrets/pasejo-bridge/%s" $b.deviceSecret.key | toJson }}
+    workload_token_file = "/var/run/secrets/pasejo/token"
+    timeout_seconds = {{ $b.timeoutSeconds | int }}
+    {{- with $b.label }}
+    label = {{ toJson . }}
+    {{- end }}
+    {{- with $b.config }}
+    {{- . | trimSuffix "\n" | nindent 4 }}
+    {{- end }}
+    {{- if not $b.credentials }}
+    {{- fail "bridge.credentials needs at least one entry when bridge.enabled is true" }}
+    {{- end }}
+    {{- range $b.credentials }}
+
+    [[credentials]]
+    tenant = {{ required "every bridge.credentials entry needs a tenant" .tenant | toJson }}
+    token_sha256 = {{ required "every bridge.credentials entry needs a token_sha256" .token_sha256 | toJson }}
+    {{- if not .stores }}
+    {{- fail "every bridge.credentials entry needs stores, the stores its token may read" }}
+    {{- end }}
+    stores = {{ toJson .stores }}
+    {{- end }}
+{{- end }}

@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: The helm-charts Authors
+# SPDX-License-Identifier: 0BSD
+
+suite: test pasejo render-time validation
+templates:
+  - server-configmap.yaml
+  - bridge-configmap.yaml
+  - validate.yaml
+values:
+  - values/bridge.yaml
+tests:
+  - it: refuses an OIDC issuer without a client
+    template: server-configmap.yaml
+    set:
+      server.oidc.issuer: https://id.example.com
+    asserts:
+      - failedTemplate:
+          errorMessage: server.oidc.clientId is required with server.oidc.issuer
+  - it: refuses a bridge without credentials
+    template: bridge-configmap.yaml
+    set:
+      bridge.credentials: []
+    asserts:
+      - failedTemplate:
+          errorMessage: bridge.credentials needs at least one entry when bridge.enabled is true
+  - it: refuses a credential without stores
+    template: bridge-configmap.yaml
+    set:
+      bridge.credentials:
+        - tenant: team-a
+          token_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    asserts:
+      - failedTemplate:
+          errorMessage: every bridge.credentials entry needs stores, the stores its token may read
+  - it: refuses a bridge without its organization
+    template: bridge-configmap.yaml
+    set:
+      bridge.org: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: bridge.org is required when bridge.enabled is true
+  - it: refuses a release with neither component
+    template: validate.yaml
+    set:
+      server.enabled: false
+      bridge.enabled: false
+    asserts:
+      - failedTemplate:
+          errorMessage: "server.enabled and bridge.enabled are both false, so this release would deploy nothing: enable the server, the bridge, or both"
+  - it: refuses a bridge-only release without a server URL
+    template: bridge-configmap.yaml
+    set:
+      server.enabled: false
+      bridge.server: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: bridge.server is required when bridge.enabled is true and server.enabled is false

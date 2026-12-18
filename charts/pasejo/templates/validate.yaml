@@ -1,0 +1,9 @@
+{{- /*
+SPDX-FileCopyrightText: The helm-charts Authors
+SPDX-License-Identifier: 0BSD
+*/ -}}
+{{- /* A release deploys the server, the bridge, or both; one with neither
+       would install nothing, which is never what the operator meant. */ -}}
+{{- if not (or .Values.server.enabled .Values.bridge.enabled) -}}
+{{- fail "server.enabled and bridge.enabled are both false, so this release would deploy nothing: enable the server, the bridge, or both" -}}
+{{- end -}}

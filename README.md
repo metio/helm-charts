@@ -21,6 +21,7 @@ CRD provenance, CI, and release flow.
 | [`stageset-controller`](charts/stageset-controller) | [stageset-controller](https://github.com/metio/stageset-controller) — ordered, gated Flux deployments | `oci://ghcr.io/metio/helm-charts/stageset-controller` | [stageset-controller](https://artifacthub.io/packages/helm/stageset-controller/stageset-controller) |
 | [`joi`](charts/joi) | [jsonnet-oci-images](https://github.com/metio/jsonnet-oci-images) as Flux `OCIRepository` + JaaS `JsonnetLibrary` pairs | `oci://ghcr.io/metio/helm-charts/joi` | [joi](https://artifacthub.io/packages/helm/jsonnet-oci-images/joi) |
 | [`tik`](charts/tik) | [tik](https://github.com/metio/tik) — process tracker as append-only, content-addressed event logs (stage derived, never stored) | `oci://ghcr.io/metio/helm-charts/tik` | [tik](https://artifacthub.io/packages/helm/tik/tik) |
+| [`pasejo`](charts/pasejo) | [pasejo](https://github.com/metio/pasejo) — `pasejo-server`, the self-hosted sync server, and `pasejo-bridge`, which serves secrets to external-secrets-operator | `oci://ghcr.io/metio/helm-charts/pasejo` | — |
 
 Install a chart straight from its OCI location:
 

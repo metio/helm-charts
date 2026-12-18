@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: The helm-charts Authors
+# SPDX-License-Identifier: 0BSD
+
+# The server on SQLite with a chart-generated master key: the one variant that
+# installs without anything outside the cluster.
+server:
+  masterKey:
+    generate: true

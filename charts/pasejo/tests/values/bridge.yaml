@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: The helm-charts Authors
+# SPDX-License-Identifier: 0BSD
+
+bridge:
+  enabled: true
+  server: https://pasejo.example.com
+  org: 0b4f1c3e-6f7a-4d2b-9a51-2f1e8c7d6b5a
+  genesis: c2FtcGxl
+  credentials:
+    - tenant: team-a
+      token_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      stores:
+        - prod
+        - staging

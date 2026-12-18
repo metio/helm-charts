@@ -1,0 +1,88 @@
+# SPDX-FileCopyrightText: The helm-charts Authors
+# SPDX-License-Identifier: 0BSD
+
+suite: test pasejo-bridge
+templates:
+  - bridge-deployment.yaml
+  - bridge-configmap.yaml
+  - bridge-service.yaml
+  - bridge-serviceaccount.yaml
+values:
+  - values/bridge.yaml
+tests:
+  - it: renders nothing when disabled
+    set:
+      bridge.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: renders the bridge config
+    template: bridge-configmap.yaml
+    asserts:
+      - equal:
+          path: data["config.toml"]
+          value: |
+            listen = "0.0.0.0:8080"
+            server = "https://pasejo.example.com"
+            org = "0b4f1c3e-6f7a-4d2b-9a51-2f1e8c7d6b5a"
+            genesis = "c2FtcGxl"
+            device_file = "/var/run/secrets/pasejo-bridge/device.json"
+            workload_token_file = "/var/run/secrets/pasejo/token"
+            timeout_seconds = 10
+
+            [[credentials]]
+            tenant = "team-a"
+            token_sha256 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            stores = ["prod","staging"]
+  - it: signs in with a projected token for the server's audience
+    template: bridge-deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: RELEASE-NAME-bridge
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: workload-token
+            projected:
+              defaultMode: 0440
+              sources:
+                - serviceAccountToken:
+                    path: token
+                    audience: pasejo-server
+                    expirationSeconds: 3600
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: device
+            secret:
+              secretName: RELEASE-NAME-bridge-device
+              defaultMode: 0440
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/metio/pasejo-bridge:2026.12.17
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /readyz
+  - it: keeps release-bound labels out of the selector but in the spread selector
+    template: bridge-deployment.yaml
+    asserts:
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: pasejo
+            app.kubernetes.io/component: bridge
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/part-of: pasejo
+      - equal:
+          path: spec.template.spec.topologySpreadConstraints[0].labelSelector.matchLabels["app.kubernetes.io/version"]
+          value: "2026.12.17"
+  - it: selects the bridge pods from its Service
+    template: bridge-service.yaml
+    asserts:
+      - equal:
+          path: spec.selector["app.kubernetes.io/component"]
+          value: bridge

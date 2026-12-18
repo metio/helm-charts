@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: The helm-charts Authors
+# SPDX-License-Identifier: 0BSD
+
+# The server and the bridge in one release, the bridge signing in to the
+# release's own server Service (bridge.server empty). The bridge turns ready
+# only once an organization admin approved its device, which needs an
+# organization on that server, so the variant is linted and scored but not
+# installed.
+server:
+  masterKey:
+    generate: true
+bridge:
+  enabled: true
+  org: 0b4f1c3e-6f7a-4d2b-9a51-2f1e8c7d6b5a
+  genesis: c2FtcGxlLWdlbmVzaXMtaGFzaC1vZi10aGlydHktdHdvLWI
+  label: cluster-1
+  credentials:
+    - tenant: team-a
+      token_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      stores:
+        - prod
+networkPolicy:
+  enabled: true
+  bridge:
+    from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: external-secrets

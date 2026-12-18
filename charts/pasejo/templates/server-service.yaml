@@ -1,0 +1,33 @@
+{{- /*
+SPDX-FileCopyrightText: The helm-charts Authors
+SPDX-License-Identifier: 0BSD
+*/ -}}
+{{- if .Values.server.enabled -}}
+{{- $ctx := dict "root" . "component" "server" -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "pasejo.server.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pasejo.labels" $ctx | nindent 4 }}
+spec:
+  {{- with .Values.service.ipFamilyPolicy }}
+  ipFamilyPolicy: {{ . }}
+  {{- end }}
+  {{- with .Values.service.ipFamilies }}
+  ipFamilies:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  ports:
+    - port: {{ .Values.server.ports.http }}
+      targetPort: http
+      name: http
+    {{- if .Values.server.metrics.enabled }}
+    - port: {{ .Values.server.ports.metrics }}
+      targetPort: metrics
+      name: metrics
+    {{- end }}
+  selector:
+    {{- include "pasejo.selectorLabels" $ctx | nindent 4 }}
+{{- end }}
