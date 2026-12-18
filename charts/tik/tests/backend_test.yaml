@@ -127,3 +127,14 @@ tests:
             name: secrets
             mountPath: /etc/tik-secrets
             readOnly: true
+  - it: renders the pipelines config exactly, with nothing after the EDN
+    template: configmap-backend.yaml
+    set:
+      backend:
+        config: |
+          {:pipelines [{:id :board :watch true :run ["serve" "--port" "{{ .Values.ports.http }}"]}]}
+    asserts:
+      - equal:
+          path: data["pipelines.edn"]
+          value: |
+            {:pipelines [{:id :board :watch true :run ["serve" "--port" "7777"]}]}

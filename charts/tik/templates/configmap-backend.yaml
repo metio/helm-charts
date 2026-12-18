@@ -21,7 +21,7 @@ data:
   # tpl so the board pipeline can take its port from ports.http. Mounted at
   # /etc/tik alongside any extra files below; secrets stay in their own mounts.
   pipelines.edn: |
-    {{- tpl .Values.backend.config . | nindent 4 }}| nindent 4 }}
+    {{- tpl .Values.backend.config . | nindent 4 }}
   {{- range $name, $content := .Values.backend.files }}
   {{ $name }}: |
     {{- $content | nindent 4 }}
