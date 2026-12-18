@@ -110,7 +110,12 @@ in as-is first; the extraction comes later, guarded by helm-unittest snapshots
 ### Per-chart isolation (the guiding principle)
 
 `verify.yml` is the PR gate and operates **only on charts changed in the PR** — a
-`changed` job runs `ct list-changed` and emits the chart set as a JSON array. The
+`changed` job runs `scripts/verify-select.sh` and emits the chart set as a JSON
+array. The selector reports what `ct list-changed` reports, or every chart when
+the PR touches a package-time generator or the gate configuration
+(`hack/vendor-*.sh`, `scripts/chart-static.sh`, `ct.yaml`, `.breto.edn`): the
+CRDs and ClusterRoles those generate are not committed, so `ct` cannot see them
+change. The
 **static gates** (`ct lint`, helm-unittest, helm-schema drift, kube-score,
 kubeconform) and the **CRD-sync gate** then run as a **per-chart matrix** — one
 independent job per changed chart, `fail-fast: false`. The point is isolation: a

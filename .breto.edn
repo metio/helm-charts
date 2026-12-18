@@ -6,8 +6,8 @@
                             :description "The static gates of one chart: helm-schema, ct lint, helm-unittest, helm-docs, kube-score and kubeconform"}
             "release-select" {:run ["bash" "-euo" "pipefail" "scripts/release-select.sh"]
                               :description "Print the charts changed since their latest release tag"}
-            "test-scripts" {:run ["bash" "-euo" "pipefail" "scripts/release-select_test.sh"]
-                            :description "Run the tests of the release scripts"}
+            "test-scripts" {:run ["bash" "-euo" "pipefail" "-c" "bash -euo pipefail scripts/release-select_test.sh && bash -euo pipefail scripts/verify-select_test.sh"]
+                            :description "Run the tests of the release and verify selection scripts"}
             "release-charts" {:run ["bash" "-euo" "pipefail" "scripts/release-charts.sh"]
                               :description "Package, push, sign and release the changed charts"}
             "sync-joi" {:run ["bash" "-euo" "pipefail" "scripts/sync-joi.sh"]
