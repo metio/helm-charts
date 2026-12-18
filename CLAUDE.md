@@ -218,9 +218,12 @@ tested automatically; if kind can't run it yet, the failure is the wanted signal
 ### Release
 
 `release.yml` is **event-driven** on push to `main` touching `charts/**` (+
-`workflow_dispatch` to force one or all charts). For each chart changed since its
-last release (the `common` library chart is always excluded — it's a `file://`
-dependency, never published):
+`workflow_dispatch` to force one or all charts). `scripts/release-select.sh` picks
+every chart changed since its own latest `<chart>-*` tag rather than since the
+push's `before`, so a run cancelled while pending or failed before tagging
+leaves its charts for the next run (`breto run test-scripts` covers it). The
+`common` library chart is always excluded — it's a `file://` dependency, never
+published. For each selected chart:
 
 1. `helm dependency build` (vendors any `file://` dep).
 2. `helm package --version "$(date +'%Y.%-m.%-d+%H%M%S')" --app-version <appVersion>`.

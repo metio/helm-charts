@@ -271,6 +271,18 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: breto run ci-lint
+
+  scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: metio/ci/breto@a8a6c9ca9f0db875a57c34092bb3ba223fac6188 # 2026.12.14130655
+        with:
+          registries: github:metio/toolchains
+      - run: breto run test-scripts
   # Single, stably-named aggregate of every job above. Matrix jobs (install,
   # static) report one rolled-up result here — success only if every
   # leg passed — so this is the one and only check to mark "required" in branch
@@ -284,6 +296,7 @@ jobs:
       - k8s-matrix
       - install
       - lint
+      - scripts
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 15
