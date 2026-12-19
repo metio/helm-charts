@@ -39,196 +39,196 @@ libraries:
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   aiven-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-aiven-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   amazon-vpc-resource-controller-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-amazon-vpc-resource-controller-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   argo-cd-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-argo-cd-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   argo-rollouts-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-argo-rollouts-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   argo-workflows-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-argo-workflows-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   argocd-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-argocd-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   aws-load-balancer-controller-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-aws-load-balancer-controller-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   aws-rds-controller-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-aws-rds-controller-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   azure-load-balancer-controller-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-azure-load-balancer-controller-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   banzai-logging-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-banzai-logging-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   banzaicloud-bank-vaults-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-banzaicloud-bank-vaults-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   calico-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-calico-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   cert-manager-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-cert-manager-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   cilium-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-cilium-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   clickhouse-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-clickhouse-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   cloudnative-pg-barman-cloud-plugin-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-cloudnative-pg-barman-cloud-plugin-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   cloudnative-pg-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-cloudnative-pg-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   cluster-api-bootstrap-provider-talos-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-cluster-api-bootstrap-provider-talos-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   cluster-api-control-plane-provider-talos-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-cluster-api-control-plane-provider-talos-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   cluster-api-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-cluster-api-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   cluster-api-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-cluster-api-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   cluster-api-provider-aws-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-cluster-api-provider-aws-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   cluster-api-provider-tinkerbell-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-cluster-api-provider-tinkerbell-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   cnrm-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-cnrm-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   composable-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-composable-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   consul-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-consul-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   contour-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-contour-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   crossplane-core-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-crossplane-core-libsonnet
@@ -291,14 +291,14 @@ libraries:
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   datadog-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-datadog-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   docsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-docsonnet
@@ -312,105 +312,105 @@ libraries:
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   edp-keycloak-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-edp-keycloak-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   emissary-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-emissary-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   envoy-gateway-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-envoy-gateway-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   etcd-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-etcd-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   external-dns-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-external-dns-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   external-secrets-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-external-secrets-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   flagger-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-flagger-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   fluxcd-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-fluxcd-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   gatekeeper-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-gatekeeper-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   gateway-api-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-gateway-api-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   google-cloud-sql-proxy-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-google-cloud-sql-proxy-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   grafana-agent-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-grafana-agent-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   grafana-alloy-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-grafana-alloy-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   grafana-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-grafana-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   grafonnet:
     enabled: false
     image: ghcr.io/metio/joi-grafana-grafonnet
@@ -424,35 +424,35 @@ libraries:
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   hcp-terraform-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-hcp-terraform-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   istio-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-istio-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   k8s-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-k8s-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   kargo-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-kargo-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   karpenter-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-karpenter-libsonnet
@@ -466,217 +466,217 @@ libraries:
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   knative-eventing-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-knative-eventing-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   knative-serving-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-knative-serving-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   kro-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-kro-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   kube-prometheus-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-kube-prometheus-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   kubernetes-nmstate-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-kubernetes-nmstate-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   kubernetes-secret-generator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-kubernetes-secret-generator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   kubevela-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-kubevela-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   kueue-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-kueue-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   kyverno-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-kyverno-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   litmus-chaos-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-litmus-chaos-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   mariadb-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-mariadb-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   metacontroller-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-metacontroller-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   metallb-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-metallb-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   milvus-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-milvus-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   minio-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-minio-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   mysql-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-mysql-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   nats-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-nats-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   node-feature-discovery-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-node-feature-discovery-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   openshift-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-openshift-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   prometheus-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-prometheus-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   pyrra-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-pyrra-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   rabbitmq-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-rabbitmq-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   rabbitmq-messaging-topology-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-rabbitmq-messaging-topology-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   secrets-store-csi-driver-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-secrets-store-csi-driver-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   securecodebox-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-securecodebox-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   spicedb-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-spicedb-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   strimzi-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-strimzi-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   tailscale-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-tailscale-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   tektoncd-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-tektoncd-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   teleport-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-teleport-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   testonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-testonnet
@@ -690,28 +690,28 @@ libraries:
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   traefik-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-traefik-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   triggermesh-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-triggermesh-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   trust-manager-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-trust-manager-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   upbound-provider-opentofu-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-upbound-provider-opentofu-libsonnet
@@ -725,21 +725,21 @@ libraries:
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   vertical-pod-autoscaler-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-vertical-pod-autoscaler-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   victoria-metrics-operator-libsonnet:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-victoria-metrics-operator-libsonnet
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
   xtd:
     enabled: false
     image: ghcr.io/metio/joi-jsonnet-libs-xtd
@@ -753,4 +753,4 @@ libraries:
     tag: latest
     path: ""
     # libraries this one imports; auto-enabled with it
-    closure: []
+    closure: [docsonnet]
