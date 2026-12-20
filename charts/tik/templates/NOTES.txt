@@ -12,6 +12,11 @@ A single `tik backend` process runs the pipelines in ConfigMap/{{ .Release.Name 
 each get a restart-on-exit thread; scheduled ones fire on their :every interval.
 Edit backend.config to add mail ingestion, recurring tickets, dashboards, effects.
 
+{{ with .Values.backend.passwordSecret.name -}}
+The keys of Secret/{{ . }} are mounted at /etc/tik-secrets; reference one from
+the config as {:file "/etc/tik-secrets/<key>"}.
+
+{{ end -}}
 {{ if not .Values.backend.signingKeySecret.name -}}
 NOTE: no backend.signingKeySecret is set, so the supervisor cannot SIGN events.
 That is fine for a board-only (read) pipeline set, but any pipeline that WRITES

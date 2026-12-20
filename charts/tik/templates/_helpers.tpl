@@ -21,6 +21,10 @@ SPDX-License-Identifier: 0BSD
 - name: ingest
   image: "{{ .root.Values.image.registry }}/{{ .root.Values.image.repository }}:{{ default .root.Chart.AppVersion .root.Values.image.tag }}"
   imagePullPolicy: {{ .root.Values.image.pullPolicy }}
+  # The image entrypoint is tik-server, which serves the store and refuses
+  # client verbs such as bridge; the tik CLI beside it in the image runs them.
+  command:
+    - /usr/local/bin/tik
   args:
     {{- toYaml .args | nindent 4 }}
   env:

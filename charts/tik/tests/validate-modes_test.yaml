@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: The helm-charts Authors
+# SPDX-License-Identifier: 0BSD
+
+suite: test tik mode validation
+templates:
+  - templates/validate-modes.yaml
+tests:
+  - it: accepts the default backend mode without the split-mode ingester
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: accepts the ingester in split mode
+    set:
+      mode: split
+      ingest:
+        enabled: true
+        signingKeySecret:
+          name: tik-signing-key
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: rejects ingest.enabled in backend mode, where no ingester renders
+    set:
+      mode: backend
+      ingest:
+        enabled: true
+        signingKeySecret:
+          name: tik-signing-key
+    asserts:
+      - failedTemplate:
+          errorPattern: "ingest.enabled applies to mode: split only"

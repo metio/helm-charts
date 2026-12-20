@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: The helm-charts Authors
+# SPDX-License-Identifier: 0BSD
+
+suite: test tik install notes
+templates:
+  - NOTES.txt
+tests:
+  - it: names the path the backend password Secret is mounted at
+    set:
+      backend:
+        passwordSecret:
+          name: tik-mailbox-password
+    asserts:
+      - matchRegexRaw:
+          pattern: 'Secret/tik-mailbox-password are mounted at /etc/tik-secrets'
+      - matchRegexRaw:
+          pattern: '\{:file "/etc/tik-secrets/<key>"\}'
+  - it: says nothing about a password Secret when none is set
+    asserts:
+      - notMatchRegexRaw:
+          pattern: 'tik-secrets'

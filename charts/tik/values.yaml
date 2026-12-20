@@ -46,13 +46,16 @@ backend:
     memory: 320Mi
     cpu: 200m
     ephemeralStorage: 256Mi
-  # -- The pipelines.edn, rendered verbatim into a ConfigMap and passed via
-  # --config. The board pipeline is on by default; uncomment the others (or add
-  # recur/probe/effects pipelines) as needed. Reference any mailbox password as
-  # {:file "/etc/tik/secrets/<key>"} against passwordSecret below.
+  # -- The pipelines.edn, rendered through `tpl` into a ConfigMap and passed
+  # via --config, so it may reference values such as `{{ .Values.ports.http }}`. The
+  # board pipeline is on by default and serves on `ports.http`, the port the
+  # probes, Service and NetworkPolicy target; keep its `--port` on that value.
+  # Uncomment the others (or add recur/probe/effects pipelines) as needed.
+  # Reference any mailbox password as {:file "/etc/tik-secrets/<key>"} against
+  # passwordSecret below.
   config: |
     {:pipelines
-     [{:id :board :watch true :run ["serve" "--port" "7777"]}
+     [{:id :board :watch true :run ["serve" "--port" "{{ .Values.ports.http }}"]}
       ;; {:id :mail :watch true
       ;;  :run ["bridge" "imap" "--watch" "--config" "/etc/tik/mail.edn"]
       ;;  :as "tik-backend"}
@@ -70,10 +73,10 @@ backend:
     name: ""
     # -- Key within the Secret that holds the private key file.
     keyFile: id_ed25519
-  # -- A Secret whose keys are mounted at /etc/tik/secrets (mailbox passwords
+  # -- A Secret whose keys are mounted at /etc/tik-secrets (mailbox passwords
   # etc., resolved by {:file …} specs in the config). Optional.
   passwordSecret:
-    # -- Name of the Secret to mount at /etc/tik/secrets.
+    # -- Name of the Secret to mount at /etc/tik-secrets.
     name: ""
 
 # -- Replica bounds for the read-only board (`tik serve`). Reads are
@@ -182,12 +185,14 @@ persistence:
   # -- A label selector binding the PVC to a specific PersistentVolume.
   selector: {}
 
-# -- Mail ingestion: an optional single-replica Deployment running
+# -- Mail ingestion in mode: split: an optional single-replica Deployment running
 # `tik bridge imap --watch`, which holds an IMAP connection open (IMAP IDLE)
 # and ingests mail as signed events the instant it arrives. It writes the
 # store, so it needs the signing key; it is loop-safe and idempotent.
 ingest:
-  # -- Whether to run the mail ingester.
+  # -- Whether to run the mail ingester. Applies to mode: split only; in mode:
+  # backend the chart refuses it, and mail is ingested by a bridge pipeline in
+  # backend.config.
   enabled: false
   # @schema
   # type: string

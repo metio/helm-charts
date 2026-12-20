@@ -125,3 +125,29 @@ tests:
       - matchRegex:
           path: data["tik-ingest.edn"]
           pattern: ":process :support"
+  - it: runs the bridge with the tik CLI, since the image entrypoint tik-server refuses it
+    template: deployment-ingest.yaml
+    set:
+      ingest:
+        enabled: true
+        protocol: imap
+        signingKeySecret:
+          name: my-key
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].command
+          value:
+            - /usr/local/bin/tik
+  - it: runs the pop3 poller with the tik CLI too
+    template: cronjob-ingest.yaml
+    set:
+      ingest:
+        enabled: true
+        protocol: pop3
+        signingKeySecret:
+          name: my-key
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].command
+          value:
+            - /usr/local/bin/tik

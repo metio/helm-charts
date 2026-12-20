@@ -8,6 +8,6 @@
 backend:
   config: |
     {:pipelines
-     [{:id :board :watch true :run ["serve" "--port" "7777"]}
+     [{:id :board :watch true :run ["serve" "--port" "{{ .Values.ports.http }}"]}
       {:id :weekly :every "PT1H" :run ["recur" "track"]
        :period :iso-week :as "tik-backend"}]}
