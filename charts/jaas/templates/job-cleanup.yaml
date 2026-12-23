@@ -171,8 +171,10 @@ metadata:
     # kube-score ignores:
     #   container-image-pull-policy — kubectl image is tagged; IfNotPresent
     #     avoids a registry round-trip on every uninstall.
-    #   pod-networkpolicy — the cleanup Job runs briefly during uninstall
-    #     and the chart's NetworkPolicy doesn't (and shouldn't) target it.
+    #   pod-networkpolicy — the cleanup pod serves nothing, so no ingress
+    #     policy selects it; its egress policy (networkpolicy-cleanup.yaml)
+    #     renders only with networkPolicy.egress.enabled, so a default render
+    #     has no policy for it.
     kube-score/ignore: container-image-pull-policy,pod-networkpolicy
 spec:
   backoffLimit: {{ .Values.operator.cleanupOnDelete.backoffLimit }}
