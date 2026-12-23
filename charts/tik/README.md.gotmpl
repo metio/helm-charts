@@ -61,7 +61,7 @@ Both modes serve the same read-only board — `/` (live board), `/tickets.edn`, 
 
 ## The store and horizontal scaling
 
-tik reads are derived-on-read and coordination-free, so the board itself scales without limit. The constraint is the shared store: with the default `persistence.accessModes: [ReadWriteOnce]` the volume binds to a single node, so the board (and the ingester, if enabled) must run there. That is the safe default and it co-locates automatically.
+tik reads are derived-on-read and coordination-free, so the board itself scales without limit. The constraint is the shared store: with the default `persistence.accessModes: [ReadWriteOnce]` the volume binds to a single node, so the board (and the ingester, if enabled) must run there. In `mode: split` every pod of the release that mounts the store (the board replicas, the IMAP ingester, the POP3 poller) is required onto the node of any running one, so that node must have room for all of them. With more than one board replica the PodDisruptionBudget blocks a drain of that node, because an evicted replica can only return to the cordoned node; scale the board to one replica first, or use `ReadWriteMany`. A `ReadWriteOncePod` store admits one pod, so split mode then takes one board replica and no ingester.
 
 To scale the board across nodes, give the store an access mode that many nodes can mount:
 

@@ -26,7 +26,8 @@ metadata:
     #   pod-networkpolicy — the chart's NetworkPolicy is opt-in via
     #     networkPolicy.enabled (inert without a controller; renderable on demand).
     #   deployment-has-host-podantiaffinity — replica spreading is done via
-    #     topologySpreadConstraints; the podAntiAffinity block targets OTHER releases.
+    #     topologySpreadConstraints (ReadWriteMany) or held on the store's node
+    #     (ReadWriteOnce); the podAntiAffinity block targets OTHER releases.
     #   deployment-replicas — a single board replica is the safe default; scale
     #     via replicas.min once the store is ReadWriteMany.
     #   deployment-has-poddisruptionbudget — the PDB renders only when more than
@@ -40,6 +41,15 @@ spec:
   replicas: {{ .Values.replicas.min }}
   {{- end }}
   revisionHistoryLimit: {{ .Values.deployment.revisionHistoryLimit }}
+  {{- $storeScope := include "tik.storeScope" . }}
+  {{- if eq $storeScope "pod" }}
+  # A ReadWriteOncePod store admits one pod, so a surge pod could never mount
+  # it; the old pod goes first. Under ReadWriteOnce the default RollingUpdate
+  # stays: the store term puts the surge pod on the old pod's node, where the
+  # volume mounts beside it.
+  strategy:
+    type: Recreate
+  {{- end }}
   selector:
     matchLabels:
       app.kubernetes.io/name: {{ .Chart.Name }}
@@ -62,6 +72,9 @@ spec:
     spec:
       terminationGracePeriodSeconds: 30
       affinity:
+        {{- if eq $storeScope "node" }}
+        {{- include "tik.storeAffinity" . | nindent 8 }}
+        {{- end }}
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
             - podAffinityTerm:
@@ -77,6 +90,9 @@ spec:
                         - {{ .Release.Name }}
                 topologyKey: kubernetes.io/hostname
               weight: 100
+      {{- /* Spreading across hosts contradicts the store term, which holds every
+             pod on one node, so the constraint renders only without it. */}}
+      {{- if ne $storeScope "node" }}
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
@@ -89,6 +105,7 @@ spec:
               app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
               app.kubernetes.io/part-of: {{ .Chart.Name }}
               helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+      {{- end }}
       {{- if .Values.serviceAccount.create }}
       serviceAccountName: {{ .Values.serviceAccount.name | default .Chart.Name }}
       {{- end }}

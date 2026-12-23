@@ -34,6 +34,6 @@ Reach the board:
   kubectl --namespace {{ .Release.Namespace }} port-forward svc/tik {{ .Values.ports.http }}:{{ .Values.ports.http }}
   # then open http://localhost:{{ .Values.ports.http }}/  (board)  ·  /tickets.edn  (data)
 
-The store is {{ if .Values.persistence.enabled }}the PersistentVolumeClaim {{ .Release.Name }}-store{{ else }}an emptyDir (EPHEMERAL — set persistence.enabled=true){{ end }}, at /var/lib/tik. With a ReadWriteOnce store keep to one writer; use ReadWriteMany to scale the board across nodes (split mode).
+The store is {{ if .Values.persistence.enabled }}the PersistentVolumeClaim {{ .Release.Name }}-store{{ else }}an emptyDir (EPHEMERAL — set persistence.enabled=true){{ end }}, at /var/lib/tik. With a ReadWriteOnce store every pod of the release runs on the store's node; use ReadWriteMany to scale the board across nodes (split mode).
 
 Docs: https://github.com/metio/tik

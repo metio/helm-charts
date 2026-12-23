@@ -30,6 +30,9 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name }}
         app.kubernetes.io/part-of: {{ .Chart.Name }}
     spec:
+      # Ends a hung poll, retries included, so concurrencyPolicy Forbid cannot
+      # hold back every later schedule behind it.
+      activeDeadlineSeconds: {{ .Values.ingest.activeDeadlineSeconds }}
       backoffLimit: 2
       template:
         metadata:
@@ -52,6 +55,10 @@ spec:
             {{ end }}
         spec:
           restartPolicy: OnFailure
+          {{- if eq (include "tik.storeScope" .) "node" }}
+          affinity:
+            {{- include "tik.storeAffinity" . | nindent 12 }}
+          {{- end }}
           {{- if .Values.serviceAccount.create }}
           serviceAccountName: {{ .Values.serviceAccount.name | default .Chart.Name }}
           {{- end }}
