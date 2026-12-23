@@ -1123,6 +1123,101 @@ tests:
             emptyDir:
               sizeLimit: 256Mi
 
+  - it: replaces the pod with Recreate when the storage PVC is ReadWriteOnce
+    set:
+      operator:
+        enabled: true
+        storage:
+          persistence:
+            enabled: true
+    asserts:
+      - equal:
+          path: spec.strategy
+          value:
+            type: Recreate
+
+  - it: replaces the pod with Recreate when the storage PVC is ReadWriteOncePod
+    set:
+      operator:
+        enabled: true
+        storage:
+          persistence:
+            enabled: true
+            accessModes: [ReadWriteOncePod]
+    asserts:
+      - equal:
+          path: spec.strategy
+          value:
+            type: Recreate
+
+  - it: keeps the rolling update when the storage PVC is ReadWriteMany
+    set:
+      operator:
+        enabled: true
+        storage:
+          persistence:
+            enabled: true
+            accessModes: [ReadWriteMany]
+    asserts:
+      - notExists:
+          path: spec.strategy
+
+  - it: keeps the rolling update when one storage PVC access mode is ReadWriteMany
+    set:
+      operator:
+        enabled: true
+        storage:
+          persistence:
+            enabled: true
+            accessModes: [ReadWriteOnce, ReadWriteMany]
+    asserts:
+      - notExists:
+          path: spec.strategy
+
+  - it: keeps the rolling update when the storage volume is an emptyDir
+    set:
+      operator:
+        enabled: true
+    asserts:
+      - notExists:
+          path: spec.strategy
+
+  - it: keeps the rolling update with the s3 storage backend
+    set:
+      operator:
+        enabled: true
+        storage:
+          backend: s3
+          s3:
+            endpoint: minio.minio.svc:9000
+            bucket: my-jaas
+          persistence:
+            enabled: true
+    asserts:
+      - notExists:
+          path: spec.strategy
+
+  - it: keeps the rolling update for the standalone evaluator
+    set:
+      operator:
+        storage:
+          persistence:
+            enabled: true
+    asserts:
+      - notExists:
+          path: spec.strategy
+
+  - it: keeps the rolling update with default values
+    asserts:
+      - notExists:
+          path: spec.strategy
+
+  - it: tells kube-score the update strategy is deliberate
+    asserts:
+      - matchRegex:
+          path: metadata.annotations["kube-score/ignore"]
+          pattern: (^|,)deployment-strategy(,|$)
+
   - it: mounts the storage volume at the configured storage path
     set:
       operator:
