@@ -1,0 +1,159 @@
+{{- /*
+SPDX-FileCopyrightText: The helm-charts Authors
+SPDX-License-Identifier: 0BSD
+*/ -}}
+{{- $np := .Values.networkPolicy }}
+{{- if and .Values.operator.enabled .Values.operator.cleanupOnDelete.enabled $np.enabled $np.egress.enabled $np.egress.kubernetesAPI.enabled }}
+{{- $engine := $np.engine | default "kubernetes" }}
+# Egress for the pre-delete cleanup Job's pod. The jaas allowlist selects only
+# the jaas pods, so under a namespace deny-all (the chart's defaultDeny or one
+# from outside the chart) nothing else admits the kubectl calls of the cleanup
+# Job, the hook fails and the uninstall aborts. This policy admits the
+# kube-apiserver and nothing more, using the same peer as the jaas allowlist's
+# apiserver rule; kubectl dials KUBERNETES_SERVICE_HOST, so no DNS rule is
+# needed. It is a pre-delete hook at the cleanup RBAC's weight, so it exists only
+# while an uninstall runs.
+#
+# With networkPolicy.egress.kubernetesAPI.enabled=false the apiserver is admitted
+# through the engine's extra egress list, which belongs to the jaas pods; such an
+# install admits the cleanup pod itself or disables
+# operator.cleanupOnDelete.enabled.
+{{- if eq $engine "kubernetes" }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-cleanup
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/component: cleanup
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/part-of: {{ .Chart.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+  annotations:
+    helm.sh/hook: pre-delete
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Chart.Name }}
+      app.kubernetes.io/component: cleanup
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/part-of: {{ .Chart.Name }}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        {{- range $np.egress.kubernetesAPI.ipBlocks }}
+        - ipBlock:
+            cidr: {{ . }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ $np.egress.kubernetesAPI.port }}
+{{- else if eq $engine "cilium" }}
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-cleanup
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/component: cleanup
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/part-of: {{ .Chart.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+  annotations:
+    helm.sh/hook: pre-delete
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Chart.Name }}
+      app.kubernetes.io/component: cleanup
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/part-of: {{ .Chart.Name }}
+  egress:
+    - toEntities:
+        - kube-apiserver
+{{- else if eq $engine "calico" }}
+apiVersion: projectcalico.org/v3
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-cleanup
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/component: cleanup
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/part-of: {{ .Chart.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+  annotations:
+    helm.sh/hook: pre-delete
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  selector: app.kubernetes.io/name == '{{ .Chart.Name }}' && app.kubernetes.io/component == 'cleanup' && app.kubernetes.io/instance == '{{ .Release.Name }}'
+  {{- /* kindIs guards the zero value, a legal order that `with` would drop. */}}
+  {{- if not (kindIs "invalid" $np.calico.order) }}
+  order: {{ $np.calico.order }}
+  {{- end }}
+  types:
+    - Egress
+  egress:
+    - action: Allow
+      destination:
+        services:
+          name: kubernetes
+          namespace: default
+{{- else if eq $engine "clusterNetworkPolicy" }}
+apiVersion: policy.networking.k8s.io/v1alpha2
+kind: ClusterNetworkPolicy
+metadata:
+  name: {{ printf "%s-cleanup-%s" .Release.Name .Release.Namespace | trunc 63 | trimSuffix "-" }}
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/component: cleanup
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/part-of: {{ .Chart.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+  annotations:
+    helm.sh/hook: pre-delete
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  tier: Baseline
+  priority: {{ $np.clusterNetworkPolicy.priority }}
+  subject:
+    pods:
+      namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: {{ .Release.Namespace }}
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: {{ .Chart.Name }}
+          app.kubernetes.io/component: cleanup
+          app.kubernetes.io/instance: {{ .Release.Name }}
+          app.kubernetes.io/part-of: {{ .Chart.Name }}
+  egress:
+    - name: kube-apiserver
+      action: Accept
+      to:
+        {{- with $np.egress.kubernetesAPI.ipBlocks }}
+        - networks:
+            {{- toYaml . | nindent 12 }}
+        {{- else }}
+        - nodes: {}
+        {{- end }}
+      protocols:
+        - tcp:
+            destinationPort:
+              number: {{ $np.egress.kubernetesAPI.port }}
+{{- end }}
+{{- end }}
