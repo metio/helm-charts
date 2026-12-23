@@ -1,0 +1,161 @@
+# SPDX-FileCopyrightText: The helm-charts Authors
+# SPDX-License-Identifier: 0BSD
+
+suite: test tik store co-location
+templates:
+  - deployment.yaml
+  - deployment-ingest.yaml
+  - cronjob-ingest.yaml
+set:
+  mode: split
+  ingest:
+    enabled: true
+    signingKeySecret:
+      name: my-key
+tests:
+  - it: the board requires the store's node and matches its own term
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution
+          value: &storeTerm
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: tik
+                  app.kubernetes.io/instance: RELEASE-NAME
+                  app.kubernetes.io/part-of: tik
+              topologyKey: kubernetes.io/hostname
+      - isSubset:
+          path: spec.template.metadata.labels
+          content:
+            app.kubernetes.io/name: tik
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/part-of: tik
+  - it: the IMAP ingester requires the same node and matches its own term
+    template: deployment-ingest.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution
+          value: *storeTerm
+      - isSubset:
+          path: spec.template.metadata.labels
+          content:
+            app.kubernetes.io/name: tik
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/part-of: tik
+      - notExists:
+          path: spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution
+  - it: the POP3 job pod requires the same node and matches its own term
+    template: cronjob-ingest.yaml
+    set:
+      ingest:
+        protocol: pop3
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution
+          value: *storeTerm
+      - isSubset:
+          path: spec.jobTemplate.spec.template.metadata.labels
+          content:
+            app.kubernetes.io/name: tik
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/part-of: tik
+  - it: the board keeps RollingUpdate and drops the host spread under ReadWriteOnce
+    template: deployment.yaml
+    asserts:
+      - notExists:
+          path: spec.strategy
+      - notExists:
+          path: spec.template.spec.topologySpreadConstraints
+  - it: a ReadWriteMany store renders no store term on the board
+    template: deployment.yaml
+    set: &rwx
+      persistence:
+        accessModes:
+          - ReadWriteMany
+    asserts:
+      - notExists:
+          path: spec.template.spec.affinity.podAffinity
+  - it: a ReadWriteMany store renders no affinity on the IMAP ingester
+    template: deployment-ingest.yaml
+    set: *rwx
+    asserts:
+      - notExists:
+          path: spec.template.spec.affinity
+  - it: a ReadWriteMany store renders no affinity on the POP3 job pod
+    template: cronjob-ingest.yaml
+    set:
+      ingest:
+        protocol: pop3
+      persistence:
+        accessModes:
+          - ReadWriteMany
+    asserts:
+      - notExists:
+          path: spec.jobTemplate.spec.template.spec.affinity
+  - it: ReadWriteOnce beside ReadWriteMany renders no store term on the board
+    template: deployment.yaml
+    set: &rwoRwx
+      persistence:
+        accessModes:
+          - ReadWriteOnce
+          - ReadWriteMany
+    asserts:
+      - notExists:
+          path: spec.template.spec.affinity.podAffinity
+  - it: ReadWriteOnce beside ReadWriteMany renders no affinity on the IMAP ingester
+    template: deployment-ingest.yaml
+    set: *rwoRwx
+    asserts:
+      - notExists:
+          path: spec.template.spec.affinity
+  - it: ReadWriteOnce beside ReadWriteMany renders no affinity on the POP3 job pod
+    template: cronjob-ingest.yaml
+    set:
+      ingest:
+        protocol: pop3
+      persistence:
+        accessModes:
+          - ReadWriteOnce
+          - ReadWriteMany
+    asserts:
+      - notExists:
+          path: spec.jobTemplate.spec.template.spec.affinity
+  - it: an emptyDir store renders no store term on the board
+    template: deployment.yaml
+    set: &emptyDir
+      persistence:
+        enabled: false
+    asserts:
+      - notExists:
+          path: spec.template.spec.affinity.podAffinity
+  - it: an emptyDir store renders no affinity on the IMAP ingester
+    template: deployment-ingest.yaml
+    set: *emptyDir
+    asserts:
+      - notExists:
+          path: spec.template.spec.affinity
+  - it: an emptyDir store renders no affinity on the POP3 job pod
+    template: cronjob-ingest.yaml
+    set:
+      ingest:
+        protocol: pop3
+      persistence:
+        enabled: false
+    asserts:
+      - notExists:
+          path: spec.jobTemplate.spec.template.spec.affinity
+  - it: a ReadWriteOncePod board recreates instead of surging and has no store term
+    template: deployment.yaml
+    set:
+      ingest:
+        enabled: false
+      persistence:
+        accessModes:
+          - ReadWriteOncePod
+    asserts:
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+      - notExists:
+          path: spec.template.spec.affinity.podAffinity
