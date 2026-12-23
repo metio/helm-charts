@@ -205,8 +205,9 @@ spec:
             {{- if .Values.operator.watchNamespaces }}
             - --watch-namespaces={{ join "," .Values.operator.watchNamespaces }}
             {{- end }}
+            {{- /* Quoted so YAML keeps each value whole; %v and the null guard render numbers, booleans and null (k=) in their YAML form. */}}
             {{- range $name, $value := .Values.operator.extVars }}
-            - --ext-var={{ $name }}={{ $value }}
+            - {{ printf "--ext-var=%s=%v" $name (ternary "" $value (kindIs "invalid" $value)) | quote }}
             {{- end }}
             {{- if .Values.operator.webhook.enabled }}
             - --enable-webhook
