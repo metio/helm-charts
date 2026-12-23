@@ -35,7 +35,9 @@ metadata:
     #   deployment-has-poddisruptionbudget — PDB is rendered only when
     #     replicas.max > replicas.min (single-replica installs would
     #     have a PDB that blocks drains).
-    kube-score/ignore: container-image-pull-policy,pod-networkpolicy,deployment-has-host-podantiaffinity,deployment-replicas,deployment-has-poddisruptionbudget
+    #   deployment-strategy — a storage PVC without ReadWriteMany updates with
+    #     Recreate, since only one pod can attach it; every other case rolls.
+    kube-score/ignore: container-image-pull-policy,pod-networkpolicy,deployment-has-host-podantiaffinity,deployment-replicas,deployment-has-poddisruptionbudget,deployment-strategy
     {{- with .Values.deployment.additionalAnnotations }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
@@ -49,6 +51,16 @@ spec:
   replicas: {{ .Values.replicas.min }}
   {{- end }}
   revisionHistoryLimit: {{ .Values.deployment.revisionHistoryLimit }}
+  {{- $persistence := .Values.operator.storage.persistence }}
+  {{- if and .Values.operator.enabled (eq .Values.operator.storage.backend "local") $persistence.enabled (not (has "ReadWriteMany" $persistence.accessModes)) }}
+  {{- /* A PVC without ReadWriteMany attaches to one pod only: the surge pod of
+         a rolling update cannot mount it while the old pod holds it, and the
+         rollout stalls on Multi-Attach. validate-modes.yaml pins this case to
+         one replica, so Recreate costs no more downtime than a rolling update
+         would. */}}
+  strategy:
+    type: Recreate
+  {{- end }}
   selector:
     matchLabels:
       app.kubernetes.io/name: {{ .Chart.Name }}
