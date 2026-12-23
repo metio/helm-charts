@@ -1076,6 +1076,48 @@ tests:
           path: spec.template.spec.containers[0].args
           content: --ext-var=region=eu-west-1
 
+  - it: quotes --ext-var values that YAML would otherwise reinterpret
+    set:
+      operator:
+        enabled: true
+        extVars:
+          note: "prod # eu"
+          url: "a: b"
+          quoted: 'say "hi" \o/'
+          num: 5
+          flag: false
+          empty: null
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: "--ext-var=note=prod # eu"
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: "--ext-var=url=a: b"
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: '--ext-var=quoted=say "hi" \o/'
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --ext-var=num=5
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --ext-var=flag=false
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --ext-var=empty=
+
+  - it: keeps a multi-line --ext-var value in one argument
+    set:
+      operator:
+        enabled: true
+        extVars:
+          multi: "line one\nline two"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: "--ext-var=multi=line one\nline two"
+
   - it: exposes the storage containerPort when operator.enabled
     set:
       operator:
