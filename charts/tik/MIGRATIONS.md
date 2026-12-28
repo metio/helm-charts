@@ -8,7 +8,7 @@ SPDX-License-Identifier: 0BSD
 Operator-facing notes for upgrades that need manual action, newest first. A
 release that needs nothing is not listed.
 
-## After tik-2026.12.23120059
+## After tik-2026.12.26172651
 
 **Split mode holds a ReadWriteOnce store's pods on one node.** With
 `persistence.accessModes: [ReadWriteOnce]` the board replicas, the IMAP
