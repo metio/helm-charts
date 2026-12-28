@@ -210,7 +210,7 @@ cleanupOnDelete:
     registry: registry.k8s.io
     repository: kubectl
     # renovate: datasource=docker depName=registry.k8s.io/kubectl
-    tag: v1.34.0
+    tag: v1.38.0
     # @schema
     # type: string
     # enum:
