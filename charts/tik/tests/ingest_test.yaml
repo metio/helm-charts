@@ -151,3 +151,28 @@ tests:
           path: spec.jobTemplate.spec.template.spec.containers[0].command
           value:
             - /usr/local/bin/tik
+  - it: the pop3 Job ends a hung poll after ten minutes by default
+    template: cronjob-ingest.yaml
+    set:
+      ingest:
+        enabled: true
+        protocol: pop3
+        signingKeySecret:
+          name: my-key
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.activeDeadlineSeconds
+          value: 600
+  - it: the pop3 Job deadline follows ingest.activeDeadlineSeconds
+    template: cronjob-ingest.yaml
+    set:
+      ingest:
+        enabled: true
+        protocol: pop3
+        activeDeadlineSeconds: 120
+        signingKeySecret:
+          name: my-key
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.activeDeadlineSeconds
+          value: 120

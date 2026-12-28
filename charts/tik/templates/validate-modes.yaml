@@ -10,3 +10,11 @@ no error, leaving mail unprocessed, so it is rejected at render time.
 {{- if and (eq .Values.mode "backend") .Values.ingest.enabled -}}
 {{- fail "ingest.enabled applies to mode: split only. In mode: backend, ingest mail with a bridge pipeline in backend.config (e.g. {:id :mail :watch true :run [\"bridge\" \"imap\" \"--watch\" \"--config\" \"/etc/tik/mail.edn\"] :as \"tik-backend\"} with mail.edn in backend.files), and set ingest.enabled=false; or set mode: split." -}}
 {{- end -}}
+{{- /*
+A ReadWriteOncePod volume admits one pod in the whole cluster. In split mode a
+second board replica or the ingester would hang Pending on it, so either is
+rejected at render time.
+*/ -}}
+{{- if and (eq .Values.mode "split") (eq (include "tik.storeScope" .) "pod") (or .Values.ingest.enabled (gt (.Values.replicas.min | int) 1) (gt (.Values.replicas.max | int) 1)) -}}
+{{- fail "persistence.accessModes ReadWriteOncePod admits one pod: mode: split then takes one board replica (replicas.min and replicas.max 1) and no ingester (ingest.enabled false). Use ReadWriteOnce, or mode: backend, which runs the board and mail ingestion in one pod." -}}
+{{- end -}}

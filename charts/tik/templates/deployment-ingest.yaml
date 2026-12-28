@@ -24,16 +24,15 @@ metadata:
     #   pod-networkpolicy — the ingester is an egress-only client; its policy is
     #     the opt-in networkPolicy.egress.
     #   container-image-pull-policy — see the board Deployment.
-    #   deployment-has-host-podantiaffinity — it uses a preferred podAffinity to
-    #     co-locate with the board on a ReadWriteOnce store.
+    #   deployment-has-host-podantiaffinity — a single replica has nothing to
+    #     spread from; on a ReadWriteOnce store it is required onto the store's node.
     kube-score/ignore: deployment-replicas,deployment-has-poddisruptionbudget,pod-networkpolicy,container-image-pull-policy,deployment-has-host-podantiaffinity
 spec:
   # A single writer, always exactly one replica.
   replicas: 1
   revisionHistoryLimit: {{ .Values.deployment.revisionHistoryLimit }}
-  # Recreate, not RollingUpdate: with a ReadWriteOnce store a second pod cannot
-  # mount the volume while the old one holds it, so a rolling update would
-  # deadlock. Recreate also guarantees only ONE writer exists at any moment.
+  # Recreate, not RollingUpdate: one mailbox cursor allows one writer at any
+  # moment, so the old pod stops before the new one starts.
   strategy:
     type: Recreate
   selector:
@@ -57,20 +56,10 @@ spec:
         {{ end }}
     spec:
       terminationGracePeriodSeconds: 30
-      # Prefer the board's node so a ReadWriteOnce store (one node) can be
-      # shared by both. For a board scaled across nodes, use ReadWriteMany.
+      {{- if eq (include "tik.storeScope" .) "node" }}
       affinity:
-        podAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - podAffinityTerm:
-                labelSelector:
-                  matchLabels:
-                    app.kubernetes.io/name: {{ .Chart.Name }}
-                    app.kubernetes.io/component: board
-                    app.kubernetes.io/instance: {{ .Release.Name }}
-                    app.kubernetes.io/part-of: {{ .Chart.Name }}
-                topologyKey: kubernetes.io/hostname
-              weight: 100
+        {{- include "tik.storeAffinity" . | nindent 8 }}
+      {{- end }}
       {{- if .Values.serviceAccount.create }}
       serviceAccountName: {{ .Values.serviceAccount.name | default .Chart.Name }}
       {{- end }}

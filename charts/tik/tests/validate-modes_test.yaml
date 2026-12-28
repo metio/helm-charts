@@ -29,3 +29,72 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "ingest.enabled applies to mode: split only"
+  - it: rejects ReadWriteOncePod in split mode with the ingester
+    set:
+      mode: split
+      persistence:
+        accessModes:
+          - ReadWriteOncePod
+      ingest:
+        enabled: true
+        signingKeySecret:
+          name: tik-signing-key
+    asserts:
+      - failedTemplate:
+          errorPattern: "ReadWriteOncePod admits one pod"
+  - it: rejects ReadWriteOncePod in split mode with a fixed second board replica
+    set:
+      mode: split
+      persistence:
+        accessModes:
+          - ReadWriteOncePod
+      replicas:
+        min: 2
+        max: 2
+    asserts:
+      - failedTemplate:
+          errorPattern: "ReadWriteOncePod admits one pod"
+  - it: rejects ReadWriteOncePod in split mode with an autoscaled board
+    set:
+      mode: split
+      persistence:
+        accessModes:
+          - ReadWriteOncePod
+      replicas:
+        min: 1
+        max: 3
+    asserts:
+      - failedTemplate:
+          errorPattern: "ReadWriteOncePod admits one pod"
+  - it: accepts ReadWriteOncePod in split mode with one board and no ingester
+    set:
+      mode: split
+      persistence:
+        accessModes:
+          - ReadWriteOncePod
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: accepts ReadWriteOncePod in backend mode
+    set:
+      mode: backend
+      persistence:
+        accessModes:
+          - ReadWriteOncePod
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: accepts ReadWriteOncePod in split mode when the store is an emptyDir
+    set:
+      mode: split
+      persistence:
+        enabled: false
+        accessModes:
+          - ReadWriteOncePod
+      ingest:
+        enabled: true
+        signingKeySecret:
+          name: tik-signing-key
+    asserts:
+      - hasDocuments:
+          count: 0

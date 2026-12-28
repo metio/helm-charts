@@ -39,6 +39,10 @@ tests:
       - notExists:
           path: spec.selector.matchLabels["app.kubernetes.io/managed-by"]
   - it: topologySpreadConstraints keep the version-bound labels
+    set:
+      persistence:
+        accessModes:
+          - ReadWriteMany
     asserts:
       - exists:
           path: spec.template.spec.topologySpreadConstraints[0].labelSelector.matchLabels["app.kubernetes.io/version"]

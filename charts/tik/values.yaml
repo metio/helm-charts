@@ -172,8 +172,14 @@ persistence:
   # items:
   #   enum: [ReadWriteOnce, ReadOnlyMany, ReadWriteMany, ReadWriteOncePod]
   # @schema
-  # -- Access modes. ReadWriteOnce keeps the board and ingester on one node;
-  # use ReadWriteMany to scale the board across nodes.
+  # -- Access modes. ReadWriteOnce (in mode: split) requires every pod of the
+  # release that mounts the store onto the node of any running one; with more
+  # than one board replica and the PodDisruptionBudget a drain of that node then
+  # blocks, since an evicted replica can only return to the cordoned node, so
+  # scale the board to one replica first or use ReadWriteMany. ReadWriteMany
+  # lifts the constraint and lets the board scale across nodes.
+  # ReadWriteOncePod admits one pod, so mode: split then takes one board replica
+  # and no ingester.
   accessModes:
     - ReadWriteOnce
   # -- Requested size of the store volume.
@@ -204,6 +210,13 @@ ingest:
   protocol: imap
   # -- Cron schedule for the pop3 poller (ignored for imap).
   schedule: "*/5 * * * *"
+  # @schema
+  # type: integer
+  # minimum: 1
+  # @schema
+  # -- Seconds after which a pop3 poll, retries included, is ended so the next
+  # schedule polls again (ignored for imap).
+  activeDeadlineSeconds: 600
   # -- Resource requests (mirrored as limits) for the ingester container.
   resources:
     memory: 256Mi

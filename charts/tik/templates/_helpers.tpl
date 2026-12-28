@@ -102,3 +102,39 @@ SPDX-License-Identifier: 0BSD
   emptyDir:
     sizeLimit: 64Mi
 {{- end -}}
+
+{{- /*
+tik.storeScope classifies how far the store's volume reaches: "node" for a
+ReadWriteOnce PVC (one node may mount it, any number of pods there), "pod" for
+ReadWriteOncePod (one pod in the cluster), and "" when nothing constrains
+placement (ReadWriteMany, ReadOnlyMany only, or an emptyDir per pod).
+*/ -}}
+{{- define "tik.storeScope" -}}
+{{- $modes := .Values.persistence.accessModes | default list -}}
+{{- if not .Values.persistence.enabled -}}
+{{- else if has "ReadWriteMany" $modes -}}
+{{- else if has "ReadWriteOncePod" $modes -}}pod
+{{- else if has "ReadWriteOnce" $modes -}}node
+{{- end -}}
+{{- end -}}
+
+{{- /*
+tik.storeAffinity requires a pod onto the node of any running store-mounting
+pod of the release. The scheduler does not filter nodes on ReadWriteOnce
+attachment, so without it a pod lands elsewhere and hangs on Multi-Attach.
+The selector omits the component label so the board, the IMAP ingester and the
+POP3 poller all match one another, and omits the version labels so the surge
+pod of an upgrade joins the old pods. Every such pod carries these labels, so
+the first one matches its own term and the scheduler admits it anywhere.
+Finished Job pods are not considered by the scheduler and pin nothing.
+*/ -}}
+{{- define "tik.storeAffinity" -}}
+podAffinity:
+  requiredDuringSchedulingIgnoredDuringExecution:
+    - labelSelector:
+        matchLabels:
+          app.kubernetes.io/name: {{ .Chart.Name }}
+          app.kubernetes.io/instance: {{ .Release.Name }}
+          app.kubernetes.io/part-of: {{ .Chart.Name }}
+      topologyKey: kubernetes.io/hostname
+{{- end -}}
