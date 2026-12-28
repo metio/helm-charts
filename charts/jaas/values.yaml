@@ -641,6 +641,8 @@ operator:
     # PVC access mode is RWO by default, which constrains the chart to a
     # single replica (RWO can only attach to one pod). For multi-replica
     # HA you need an RWX storage class — uncommon in cloud providers.
+    # Unless the PVC has ReadWriteMany, an upgrade stops the old pod before
+    # the new one is Ready, so the storage endpoint is briefly unavailable.
     persistence:
       enabled: false
       # storageClassName picks the StorageClass. Empty means "cluster
