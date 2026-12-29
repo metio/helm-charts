@@ -31,7 +31,7 @@ new_repo() {
   done
   mkdir -p "$repo/hack" "$repo/scripts"
   for f in hack/vendor-rbac.sh hack/vendor-crds.sh hack/vendor-chart-crds.sh \
-    hack/gen-joi-values.sh scripts/chart-static.sh ct.yaml .breto.edn README.md; do
+    hack/vendor-fetch.sh hack/gen-joi-values.sh scripts/chart-static.sh ct.yaml .breto.edn README.md; do
     echo initial >"$repo/$f"
   done
   git -C "$repo" add -A
@@ -72,7 +72,7 @@ change README.md
 expect "a change outside the charts and their generators selects nothing" ""
 
 for f in hack/vendor-rbac.sh hack/vendor-crds.sh hack/vendor-chart-crds.sh \
-  scripts/chart-static.sh scripts/verify-select.sh ct.yaml .breto.edn; do
+  hack/vendor-fetch.sh scripts/chart-static.sh scripts/verify-select.sh ct.yaml .breto.edn; do
   new_repo "gen-$(basename "$f")"
   change "$f"
   expect "a change to $f selects every chart" "$all"

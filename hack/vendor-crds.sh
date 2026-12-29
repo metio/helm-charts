@@ -25,6 +25,8 @@ case "$image" in
 esac
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=hack/vendor-fetch.sh
+. "$root/hack/vendor-fetch.sh"
 templates="$root/charts/$chart/templates"
 ref="$version"   # metio release tags are the bare calendar version (no 'v')
 
@@ -56,13 +58,6 @@ keep-policy CRD owned by the first release can't be re-adopted by the next.
 EOF
 }
 
-# List the CRD files in the source repo at this tag via the contents API.
-files="$(curl -fsSL "${auth[@]}" \
-  "https://api.github.com/repos/$repo/contents/$crd_dir?ref=$ref" \
-  | jq -r '.[] | select(.name | endswith(".yaml")) | .name')"
-
-[ -n "$files" ] || { echo "vendor-crds: no CRDs found in $repo/$crd_dir@$ref" >&2; exit 1; }
-
 # Build the new set in a staging dir and swap it in only after EVERY fetch has
 # succeeded. A per-file raw fetch can fail mid-loop (rate limit, transient 5xx);
 # writing in place — or deleting the old set up front — would then leave the
@@ -71,14 +66,19 @@ files="$(curl -fsSL "${auth[@]}" \
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 
+# List the CRD files in the source repo at this tag via the contents API.
+fetch "https://api.github.com/repos/$repo/contents/$crd_dir?ref=$ref" "$stage/files.json" "${auth[@]}"
+files="$(jq -r '.[] | select(.name | endswith(".yaml")) | .name' "$stage/files.json")"
+
+[ -n "$files" ] || { echo "vendor-crds: no CRDs found in $repo/$crd_dir@$ref" >&2; exit 1; }
+
 for file in $files; do
   # plural is the trailing segment of <group>_<plural>.yaml
   plural="${file##*_}"; plural="${plural%.yaml}"
-  raw="$(curl -fsSL "https://raw.githubusercontent.com/$repo/$ref/$crd_dir/$file")"
+  fetch "https://raw.githubusercontent.com/$repo/$ref/$crd_dir/$file" "$stage/source.yaml"
   # Inject the keep annotation directly after controller-gen's own annotation,
   # matching its two-space-under-annotations indentation.
-  body="$(printf '%s\n' "$raw" \
-    | sed '/controller-gen.kubebuilder.io\/version:/a\    helm.sh/resource-policy: keep')"
+  body="$(sed '/controller-gen.kubebuilder.io\/version:/a\    helm.sh/resource-policy: keep' "$stage/source.yaml")"
   # Fail loudly if the keep annotation wasn't injected — controller-gen changing
   # or dropping the anchor line would otherwise silently strip it, and a CRD
   # without resource-policy: keep is wiped (with every bound custom resource) on
