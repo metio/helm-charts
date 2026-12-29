@@ -28,6 +28,8 @@ image="${1:?usage: vendor-rbac.sh <image> <version>}"
 version="${2:?usage: vendor-rbac.sh <image> <version>}"
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=hack/vendor-fetch.sh
+. "$root/hack/vendor-fetch.sh"
 
 # Per-chart scaffolding: role names + files (which the bindings reference), the
 # labels block, any enclosing render gate, and the chart's VWC rule.
@@ -93,8 +95,10 @@ esac
 
 templates="$root/charts/$chart/templates"
 
-role="$(curl -fsSL "https://raw.githubusercontent.com/$repo/$version/config/rbac/role.yaml")"
-[ -n "$role" ] || { echo "vendor-rbac: empty role.yaml from $repo@$version" >&2; exit 1; }
+role="$(mktemp)"
+trap 'rm -f "$role"' EXIT
+fetch "https://raw.githubusercontent.com/$repo/$version/config/rbac/role.yaml" "$role"
+[ -s "$role" ] || { echo "vendor-rbac: empty role.yaml from $repo@$version" >&2; exit 1; }
 
 # is_cluster_scoped <apiGroup> <resource> — succeeds when the resource is
 # cluster-scoped. Subresources (foo/status) inherit their parent's scope. A custom
@@ -125,7 +129,7 @@ is_cluster_scoped() {
 declare -A tenant cluster
 # The yq expression's $g/$r are yq variables, not shell — they must stay single-quoted.
 # shellcheck disable=SC2016
-entries="$(printf '%s\n' "$role" | yq -r '.rules[] | .apiGroups[] as $g | .resources[] as $r | ($g + "|" + $r + "|" + (.verbs | join(",")))')"
+entries="$(yq -r '.rules[] | .apiGroups[] as $g | .resources[] as $r | ($g + "|" + $r + "|" + (.verbs | join(",")))' "$role")"
 while IFS='|' read -r grp res verbs; do
   [ -n "$res" ] || continue
   if [ "$grp" = "admissionregistration.k8s.io" ] && [ "${res%%/*}" = "validatingwebhookconfigurations" ]; then

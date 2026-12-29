@@ -82,7 +82,10 @@ fully-qualified `# renovate: image=…` marker in `Chart.yaml`) and injects the
 automatically. The **CRD-sync gate** (`verify.yml`, per-chart) re-runs the
 vendoring against each chart's committed `appVersion` and fails on any diff — so
 a hand-edited or stale CRD is caught. A chart on the `0.0.0` placeholder is
-skipped (no released tag to vendor from yet).
+skipped (no released tag to vendor from yet). Both vendoring scripts,
+`hack/vendor-crds.sh` and `hack/vendor-rbac.sh`, download through `fetch` of
+`hack/vendor-fetch.sh`, which retries a 5xx, a 429 and transport errors; a new
+download in them uses it too.
 
 The re-vendoring on a Renovate `appVersion` bump is done by **`sync-joi.yml`'s
 sibling, `bump.yml`** (workflow name "Sync CRDs on appVersion bump"): it fires on
