@@ -97,7 +97,7 @@ jobs:
   k8s-matrix:
     name: Compute Kubernetes matrix
     needs: changed
-    if: needs.changed.outputs.installable_any == 'true'
+    if: github.event_name == 'merge_group' && needs.changed.outputs.installable_any == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -146,9 +146,12 @@ jobs:
           echo "matrix: $versions"
 
   install:
+    # Creates one kind cluster per Kubernetes version, so it runs once per change,
+    # in the merge queue. On a pull request this job and k8s-matrix are skipped,
+    # which the Verify aggregate accepts.
     name: ct install (k8s ${{ matrix.k8s }})
     needs: [changed, k8s-matrix]
-    if: needs.changed.outputs.installable_any == 'true'
+    if: github.event_name == 'merge_group' && needs.changed.outputs.installable_any == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -311,9 +314,9 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          # Skipped is allowed (jobs gate themselves on changed-chart / release
-          # conditions); any real failure still propagates because the failing
-          # job is a direct dependency here. Fail on failure or cancelled.
+          # Skipped is allowed (jobs gate themselves on the event and on
+          # changed-chart / release conditions); any real failure still propagates
+          # because the failing job is a direct dependency here. Fail on failure or cancelled.
           bad=$(echo "$NEEDS" | jq -r '
             to_entries[]
             | select(.value.result != "success" and .value.result != "skipped")

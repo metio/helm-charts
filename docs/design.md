@@ -158,7 +158,7 @@ via `additionalLibraries`) and opens a PR per bump:
   workflow the PR triggers),
 - which runs the **full verification suite** below — crucially `ct install`
   into a kind cluster with the **new** image, so a chart that can't deploy the
-  new controller fails the PR before release.
+  new controller fails in the merge queue, before it reaches `main`.
 
 Renovate (no cross-repo tokens) is preferred over a `repository_dispatch` from
 the source release; dispatch is the fallback if tighter coupling is wanted.
@@ -205,8 +205,9 @@ does:
 The `ct install` job runs against several Kubernetes versions, and the list is
 **computed at CI time**, not hardcoded: a setup job queries the `kindest/node`
 Docker tags, derives the latest patch of the newest N minors (default 4), and
-emits JSON the install matrix consumes via `fromJSON`. The day
-`kindest/node:v1.37.0` ships it enters the matrix automatically; `1.36.2` is
+emits JSON the install matrix consumes via `fromJSON`. Both jobs run only in
+the merge group, so a change builds its kind clusters once, in the merge queue.
+The day `kindest/node:v1.37.0` ships it enters the matrix automatically; `1.36.2` is
 replaced by `1.36.3` with no edit. `kindest/node` is the datasource (not
 `kubernetes/kubernetes`) because kind is what constrains which versions are
 actually installable.
@@ -332,8 +333,8 @@ locally exactly as in CI. No host toolchain required.
 3. Author `charts/stageset-controller/` from the controller's `config/` + design
    doc (Deployment, RBAC, webhook with cert-manager/self-signed, metrics,
    NetworkPolicy, CRDs, gate endpoint, rollback-store knobs).
-4. Wire Renovate for both images; confirm the first auto-bump PR goes green
-   through `ct install`.
+4. Wire Renovate for both images; confirm the first auto-bump PR passes
+   `ct install` in the merge queue.
 5. (Later) extract the `common` library chart and refactor both charts onto it,
    guarded by the unittest snapshots.
 

@@ -130,7 +130,10 @@ The **one exception** is `ct install`: it is a single job matrixed over
 all installable changed charts at once. It also gates on `installable_any` — a
 chart still on the `0.0.0` `appVersion` placeholder has no released image to pull,
 so it's added to an `--excluded-charts` list (and the whole install job skips if
-nothing installable is left).
+nothing installable is left). `install` and the `k8s-matrix` job that feeds it run
+**only in the merge group** (`github.event_name == 'merge_group'`), so the kind
+clusters are built once per change, in the merge queue; on a pull request both are
+skipped and `Verify` passes on the static gates, `lint` and `scripts`.
 
 Every `verify.yml` leg (incl. the chart and k8s matrices) rolls up into a single
 stably-named **`Verify`** aggregate job. That aggregate is the
