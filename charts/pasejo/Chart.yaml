@@ -36,4 +36,4 @@ version: 0.0.0
 # Renovate bumps it from the GitHub releases, which the release pipeline
 # creates after it pushed the images.
 # renovate: datasource=github-releases depName=metio/pasejo
-appVersion: "2026.12.17"
+appVersion: "2026.12.31"
