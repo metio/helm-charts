@@ -36,4 +36,4 @@ version: 0.0.0
 # releases (not the ghcr image) so the bump only fires once the release/tag
 # exists — see renovate.json.
 # renovate: datasource=github-releases depName=metio/tik
-appVersion: "2027.1.2112828"
+appVersion: "2027.1.2140336"
